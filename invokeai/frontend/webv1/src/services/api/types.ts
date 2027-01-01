@@ -128,7 +128,7 @@ type Gemma2EncoderModelConfig = Extract<InternalAnyModelConfig, { type: 'gemma2_
 type Gemma4EncoderModelConfig = Extract<InternalAnyModelConfig, { type: 'gemma4_encoder' }>;
 type PiDDecoderModelConfig = Extract<InternalAnyModelConfig, { type: 'pid_decoder' }>;
 type Qwen3VLVisionTowerModelConfig = Extract<InternalAnyModelConfig, { type: 'qwen3_vl_vision_tower' }>;
-type Qwen35EncoderModelConfig = Extract<InternalAnyModelConfig, { type: 'qwen3_5_encoder' }>;
+export type Qwen35EncoderModelConfig = Extract<InternalAnyModelConfig, { type: 'qwen3_5_encoder' }>;
 type TinyAutoencoderModelConfig = Extract<InternalAnyModelConfig, { type: 'tiny_autoencoder' }>;
 type LTX2DurationHeadModelConfig = Extract<InternalAnyModelConfig, { type: 'ltx2_duration_head' }>;
 export type SpandrelImageToImageModelConfig = Extract<InternalAnyModelConfig, { type: 'spandrel_image_to_image' }>;
@@ -495,6 +495,16 @@ export const isQwen3VLVisionTowerModelConfig = (config: AnyModelConfig): config 
 
 export const isQwen35EncoderModelConfig = (config: AnyModelConfig): config is Qwen35EncoderModelConfig => {
   return config.type === 'qwen3_5_encoder';
+};
+
+/** Anima-3.8B's semantic connector was trained on the 4B encoder. MOSS-Image's 9B has the same type but doesn't fit. */
+export const isAnimaQwen35EncoderModelConfig = (config: AnyModelConfig): config is Qwen35EncoderModelConfig => {
+  return config.type === 'qwen3_5_encoder' && config.variant === 'qwen3_5_4b';
+};
+
+/** Whether an Anima main model needs the Qwen3.5 encoder on top of the Qwen3 one. */
+export const isAnimaQwen35MainModelConfig = (config: AnyModelConfig): boolean => {
+  return config.type === 'main' && config.base === 'anima' && config.variant === 'anima_qwen35';
 };
 
 export const isTinyAutoencoderModelConfig = (config: AnyModelConfig): config is TinyAutoencoderModelConfig => {

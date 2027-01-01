@@ -345,6 +345,13 @@ const slice = createSlice({
       }
       state.animaQwen3EncoderModel = result.data;
     },
+    animaQwen35EncoderModelSelected: (state, action: PayloadAction<ModelIdentifierField | null>) => {
+      const result = zParamsState.shape.animaQwen35EncoderModel.safeParse(action.payload);
+      if (!result.success) {
+        return;
+      }
+      state.animaQwen35EncoderModel = result.data;
+    },
     animaLLLiteModelSelected: (state, action: PayloadAction<ModelIdentifierField | null>) => {
       const result = zParamsState.shape.animaLLLiteModel.safeParse(action.payload);
       if (!result.success) {
@@ -854,6 +861,7 @@ const resetState = (state: ParamsState): ParamsState => {
   newState.krea2Qwen3VlEncoderModel = oldState.krea2Qwen3VlEncoderModel;
   newState.animaVaeModel = oldState.animaVaeModel;
   newState.animaQwen3EncoderModel = oldState.animaQwen3EncoderModel;
+  newState.animaQwen35EncoderModel = oldState.animaQwen35EncoderModel;
   newState.animaLLLiteModel = oldState.animaLLLiteModel;
   newState.flux2VaeModel = oldState.flux2VaeModel;
   newState.kleinQwen3EncoderModel = oldState.kleinQwen3EncoderModel;
@@ -1000,6 +1008,7 @@ export const {
   paramsRecalled,
   animaVaeModelSelected,
   animaQwen3EncoderModelSelected,
+  animaQwen35EncoderModelSelected,
   animaLLLiteModelSelected,
   animaLLLiteWeightChanged,
   setAnimaScheduler,
@@ -1304,6 +1313,7 @@ export const selectKrea2VaeModel = createParamsSelector((params) => params.krea2
 export const selectKrea2Qwen3VlEncoderModel = createParamsSelector((params) => params.krea2Qwen3VlEncoderModel);
 export const selectAnimaVaeModel = createParamsSelector((params) => params.animaVaeModel);
 export const selectAnimaQwen3EncoderModel = createParamsSelector((params) => params.animaQwen3EncoderModel);
+export const selectAnimaQwen35EncoderModel = createParamsSelector((params) => params.animaQwen35EncoderModel);
 export const selectAnimaScheduler = createParamsSelector((params) => params.animaScheduler);
 export const selectAnimaLLLiteModel = createParamsSelector((params) => params.animaLLLiteModel);
 export const selectAnimaLLLiteWeight = createParamsSelector((params) => params.animaLLLiteWeight);

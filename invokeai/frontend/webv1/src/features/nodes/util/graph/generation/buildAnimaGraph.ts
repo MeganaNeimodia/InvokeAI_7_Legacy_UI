@@ -2,6 +2,7 @@ import { logger } from 'app/logging/logger';
 import { getPrefixedId } from 'features/controlLayers/konva/util';
 import {
   selectAnimaQwen3EncoderModel,
+  selectAnimaQwen35EncoderModel,
   selectAnimaScheduler,
   selectAnimaVaeModel,
   selectMainModelConfig,
@@ -23,7 +24,7 @@ import { selectCanvasOutputFields, selectPresetModifiedPrompts } from 'features/
 import type { GraphBuilderArg, GraphBuilderReturn, ImageOutputNodes } from 'features/nodes/util/graph/types';
 import { selectActiveTab } from 'features/ui/store/uiSelectors';
 import type { Invocation } from 'services/api/types';
-import { isNonRefinerMainModelConfig } from 'services/api/types';
+import { isAnimaQwen35MainModelConfig, isNonRefinerMainModelConfig } from 'services/api/types';
 import type { Equals } from 'tsafe';
 import { assert } from 'tsafe';
 
@@ -50,6 +51,17 @@ export const buildAnimaGraph = async (arg: GraphBuilderArg): Promise<GraphBuilde
   );
   assert(animaQwen3EncoderModel !== null, 'No Qwen3 Encoder model selected for Anima. Set a Qwen3 0.6B encoder model.');
 
+  const modelConfig = await fetchModelConfigWithTypeGuard(model.key, isNonRefinerMainModelConfig);
+  assert(modelConfig.base === 'anima');
+
+  // Only Anima-3.8B reads the Qwen3.5 encoder. The slot can be filled while another Anima model is selected.
+  const needsQwen35Encoder = isAnimaQwen35MainModelConfig(modelConfig);
+  const animaQwen35EncoderModel = needsQwen35Encoder ? selectAnimaQwen35EncoderModel(state) : null;
+  assert(
+    !needsQwen35Encoder || animaQwen35EncoderModel !== null,
+    'No Qwen3.5 Encoder model selected for Anima-3.8B. Set a Qwen3.5 4B encoder model.'
+  );
+
   const params = selectParamsSlice(state);
   const { cfgScale: guidance_scale, steps } = params;
 
@@ -63,6 +75,7 @@ export const buildAnimaGraph = async (arg: GraphBuilderArg): Promise<GraphBuilde
     model,
     vae_model: animaVaeModel,
     qwen3_encoder_model: animaQwen3EncoderModel,
+    qwen3_5_encoder_model: animaQwen35EncoderModel ?? undefined,
   });
 
   const positivePrompt = g.addNode({
@@ -133,12 +146,17 @@ export const buildAnimaGraph = async (arg: GraphBuilderArg): Promise<GraphBuilde
     g.addEdge(negCondCollect, 'collection', denoise, 'negative_conditioning');
   }
 
+  // Straight from the model loader: the LoRA collection loader has no Qwen3.5 output. Regions copy these edges.
+  if (animaQwen35EncoderModel !== null) {
+    g.addEdge(modelLoader, 'qwen3_5_encoder', posCond, 'qwen3_5_encoder');
+    if (negCond !== null) {
+      g.addEdge(modelLoader, 'qwen3_5_encoder', negCond, 'qwen3_5_encoder');
+    }
+  }
+
   // Connect seed and denoiser to L2I
   g.addEdge(seed, 'value', denoise, 'seed');
   g.addEdge(denoise, 'latents', l2i, 'latents');
-
-  const modelConfig = await fetchModelConfigWithTypeGuard(model.key, isNonRefinerMainModelConfig);
-  assert(modelConfig.base === 'anima');
 
   g.upsertMetadata({
     cfg_scale: guidance_scale,
@@ -148,6 +166,7 @@ export const buildAnimaGraph = async (arg: GraphBuilderArg): Promise<GraphBuilde
     scheduler: animaScheduler,
     vae: animaVaeModel ?? undefined,
     qwen3_encoder: animaQwen3EncoderModel ?? undefined,
+    qwen3_5_encoder: animaQwen35EncoderModel ?? undefined,
   });
   g.addEdgeToMetadata(seed, 'value', 'seed');
   g.addEdgeToMetadata(positivePrompt, 'value', 'positive_prompt');

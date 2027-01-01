@@ -83,7 +83,7 @@ Merge release tags only, never `main`. Replace `v7.0.3` with the new tag and `v7
 
 | Area | Files |
 | --- | --- |
-| Old interface, with usernames and newer model types | `invokeai/frontend/webv1` |
+| Old interface, with usernames, newer model types and the second text encoder of Anima-3.8B | `invokeai/frontend/webv1` |
 | Vector layers and path editing in the old interface, from upstream commit `6b6bdbd8b6` (6.14.3) | `invokeai/frontend/webv1/src/features/controlLayers` |
 | Interface switch | `invokeai/frontend/cli/arg_parser.py`, `invokeai/app/api/frontend.py`, `invokeai/app/api_app.py` |
 | Packaging | `pyproject.toml`, `scripts/build_wheel.sh`, `Makefile`, `.gitignore` |

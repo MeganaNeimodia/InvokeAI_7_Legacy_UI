@@ -54,6 +54,7 @@ import { modelConfigsAdapterSelectors, selectModelConfigsQuery } from 'services/
 import { selectFlux2DevDiffusersModels, selectFlux2DiffusersModels } from 'services/api/hooks/modelsByType';
 import type { AnyModelConfig, MainOrExternalModelConfig } from 'services/api/types';
 import {
+  isAnimaQwen35MainModelConfig,
   isExternalApiModelConfig,
   isSelfContainedSDNQFlux1Pipeline,
   isSelfContainedSDNQPipeline,
@@ -596,6 +597,9 @@ export const getReasonsWhyCannotEnqueueGenerateTab = (arg: {
     }
     if (!params.animaQwen3EncoderModel) {
       reasons.push({ content: i18n.t('parameters.invoke.noAnimaQwen3EncoderModelSelected') });
+    }
+    if (isAnimaQwen35MainModelConfig(model) && !params.animaQwen35EncoderModel) {
+      reasons.push({ content: i18n.t('parameters.invoke.noAnimaQwen35EncoderModelSelected') });
     }
   }
 
@@ -1422,6 +1426,9 @@ export const getReasonsWhyCannotEnqueueCanvasTab = (arg: {
     }
     if (!params.animaQwen3EncoderModel) {
       reasons.push({ content: i18n.t('parameters.invoke.noAnimaQwen3EncoderModelSelected') });
+    }
+    if (isAnimaQwen35MainModelConfig(model) && !params.animaQwen35EncoderModel) {
+      reasons.push({ content: i18n.t('parameters.invoke.noAnimaQwen35EncoderModelSelected') });
     }
   }
 

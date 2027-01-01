@@ -1155,3 +1155,31 @@ describe('Wan 2.2 readiness checks – canvas tab', () => {
     expect(hasWanComponentReason(reasons)).toBe(true);
   });
 });
+
+describe('Anima readiness - Qwen3.5 encoder', () => {
+  const withAnima = <T extends { params: ParamsState }>(arg: T, encoder: unknown): T => ({
+    ...arg,
+    params: {
+      ...arg.params,
+      animaVaeModel: { key: 'vae' },
+      animaQwen3EncoderModel: { key: 'qwen3' },
+      animaQwen35EncoderModel: encoder,
+    } as unknown as ParamsState,
+  });
+  const check = (variant: string, encoder: unknown) => {
+    const model = { ...zImageModel, key: 'anima', base: 'anima', format: 'checkpoint', variant } as MainModelConfig;
+    return [
+      getReasonsWhyCannotEnqueueGenerateTab(withAnima(buildGenerateTabArg({ model }), encoder) as never),
+      getReasonsWhyCannotEnqueueCanvasTab(withAnima(buildPidCanvasArg(model, 1024), encoder) as never),
+    ].map((reasons) => reasons.some((r) => r.content === 'parameters.invoke.noAnimaQwen35EncoderModelSelected'));
+  };
+
+  it('is required by Anima-3.8B on both tabs', () => {
+    expect(check('anima_qwen35', null)).toEqual([true, true]);
+    expect(check('anima_qwen35', { key: 'qwen35' })).toEqual([false, false]);
+  });
+
+  it('is not required by the other Anima models', () => {
+    expect(check('anima_qwen3', null)).toEqual([false, false]);
+  });
+});

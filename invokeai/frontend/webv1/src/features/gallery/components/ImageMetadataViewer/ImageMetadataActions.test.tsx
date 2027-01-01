@@ -39,6 +39,7 @@ describe('IMAGE_METADATA_ACTION_HANDLERS', () => {
       ImageMetadataHandlers.ZImageQwen3SourceModel,
       ImageMetadataHandlers.AnimaVAEModel,
       ImageMetadataHandlers.AnimaQwen3EncoderModel,
+      ImageMetadataHandlers.AnimaQwen35EncoderModel,
     ];
     for (const handler of handlers) {
       expect(IMAGE_METADATA_ACTION_HANDLERS).toContain(handler);

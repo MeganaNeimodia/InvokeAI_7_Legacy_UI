@@ -162,9 +162,20 @@ vi.mock('i18next', () => ({
   t: (key: string) => key,
 }));
 
+const mockAnimaQwen35Encoder = {
+  key: 'qwen35-4b',
+  hash: 'h',
+  name: 'Qwen3.5 4B',
+  base: 'any',
+  type: 'qwen3_5_encoder',
+  variant: 'qwen3_5_4b',
+};
+
 // Mock model selectors from RTK Query hooks
 
 const mockSelectAnimaQwen3EncoderModels = vi.fn((_state: unknown) => [mockAnimaQwen3Encoder]);
+
+const mockSelectAnimaQwen35EncoderModels = vi.fn((_state: unknown) => [] as unknown[]);
 
 const mockSelectAnimaVAEModels = vi.fn((_state: unknown) => [mockAnimaVAE]);
 const mockSelectAnimaCompatibleVAEModels = vi.fn((_state: unknown) => [mockAnimaVAE] as unknown[]);
@@ -179,6 +190,7 @@ const mockSelectZImageQwen3EncoderModels = vi.fn((_state: unknown) => [] as unkn
 
 vi.mock('services/api/hooks/modelsByType', () => ({
   selectAnimaQwen3EncoderModels: (state: unknown) => mockSelectAnimaQwen3EncoderModels(state),
+  selectAnimaQwen35EncoderModels: (state: unknown) => mockSelectAnimaQwen35EncoderModels(state),
   selectAnimaVAEModels: (state: unknown) => mockSelectAnimaVAEModels(state),
   selectAnimaCompatibleVAEModels: (state: unknown) => mockSelectAnimaCompatibleVAEModels(state),
   selectQwenImageVAEModels: (state: unknown) => mockSelectQwenImageVAEModels(state),
@@ -269,6 +281,7 @@ let capturedEffect: ((action: unknown, api: unknown) => void) | null = null;
 // Import actual action creators for assertion matching
 const paramsSliceActual = (await vi.importActual('features/controlLayers/store/paramsSlice')) as {
   animaQwen3EncoderModelSelected: { type: string };
+  animaQwen35EncoderModelSelected: { type: string };
   animaVaeModelSelected: { type: string };
   krea2VaeModelSelected: { type: string };
   krea2Qwen3VlEncoderModelSelected: { type: string };
@@ -278,6 +291,7 @@ const paramsSliceActual = (await vi.importActual('features/controlLayers/store/p
 };
 const {
   animaQwen3EncoderModelSelected,
+  animaQwen35EncoderModelSelected,
   animaVaeModelSelected,
   krea2VaeModelSelected,
   krea2Qwen3VlEncoderModelSelected,
@@ -306,6 +320,7 @@ function buildMockState(overrides: Record<string, unknown> = {}) {
       zImageQwen3SourceModel: null,
       animaVaeModel: null,
       animaQwen3EncoderModel: null,
+      animaQwen35EncoderModel: null,
       animaScheduler: 'euler',
       flux2VaeModel: null,
       kleinQwen3EncoderModel: null,
@@ -323,6 +338,7 @@ describe('modelSelected listener - Anima defaulting', () => {
     dispatched.length = 0;
     mockDispatch.mockClear();
     mockSelectAnimaQwen3EncoderModels.mockReturnValue([mockAnimaQwen3Encoder]);
+    mockSelectAnimaQwen35EncoderModels.mockReturnValue([]);
     mockSelectAnimaVAEModels.mockReturnValue([mockAnimaVAE]);
     mockSelectAnimaCompatibleVAEModels.mockReturnValue([mockAnimaVAE]);
   });
@@ -411,6 +427,25 @@ describe('modelSelected listener - Anima defaulting', () => {
 
     expect(qwen3Dispatch).toBeUndefined();
     expect(vaeDispatch).toBeUndefined();
+  });
+
+  it('fills the Qwen3.5 slot when switching to Anima and clears it when switching away', () => {
+    mockSelectAnimaQwen35EncoderModels.mockReturnValue([mockAnimaQwen35Encoder]);
+    const payloads = () =>
+      dispatched.filter((a) => a.type === animaQwen35EncoderModelSelected.type).map((a) => a.payload);
+
+    capturedEffect!(modelSelected(zParameterModel.parse(mockAnimaMainModel)), {
+      getState: () => buildMockState({ model: mockFluxMainModel }),
+      dispatch: mockDispatch,
+    });
+    expect(payloads()).toEqual([expect.objectContaining({ key: 'qwen35-4b', type: 'qwen3_5_encoder' })]);
+
+    dispatched.length = 0;
+    capturedEffect!(modelSelected(zParameterModel.parse(mockFluxMainModel)), {
+      getState: () => buildMockState({ model: mockAnimaMainModel, animaQwen35EncoderModel: mockAnimaQwen35Encoder }),
+      dispatch: mockDispatch,
+    });
+    expect(payloads()).toEqual([null]);
   });
 
   it('should clear Anima models when switching away from Anima', () => {

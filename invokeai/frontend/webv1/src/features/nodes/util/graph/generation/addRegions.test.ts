@@ -156,3 +156,53 @@ describe('addRegions - Krea-2', () => {
     );
   });
 });
+
+describe('addRegions - Anima', () => {
+  it('feeds both text encoders to the positive, negative and inverted regional prompts', async () => {
+    const g = new Graph('graph');
+    const modelLoader = g.addNode({
+      type: 'anima_model_loader',
+      id: 'model-loader',
+      model: { key: 'anima', hash: 'hash', name: 'Anima-3.8B', base: 'anima', type: 'main' },
+      vae_model: { key: 'vae', hash: 'hash', name: 'VAE', base: 'anima', type: 'vae' },
+      qwen3_encoder_model: { key: 'qwen3', hash: 'hash', name: 'Qwen3', base: 'any', type: 'qwen3_encoder' },
+    });
+    const posCond = g.addNode({ type: 'anima_text_encoder', id: 'global-positive', prompt: 'global' });
+    const negCond = g.addNode({ type: 'anima_text_encoder', id: 'global-negative', prompt: 'bad' });
+    const posCondCollect = g.addNode({ type: 'collect', id: 'positive-collector' });
+    const negCondCollect = g.addNode({ type: 'collect', id: 'negative-collector' });
+    const ipAdapterCollect = g.addNode({ type: 'collect', id: 'ip-adapter-collector' });
+    for (const cond of [posCond, negCond]) {
+      g.addEdge(modelLoader, 'qwen3_encoder', cond, 'qwen3_encoder');
+      g.addEdge(modelLoader, 'qwen3_5_encoder', cond, 'qwen3_5_encoder');
+    }
+    const rasterize = vi.fn(() => Promise.resolve({ image_name: 'region-mask.png' }));
+    const manager = { adapters: { regionMasks: { get: vi.fn(() => ({ renderer: { rasterize } })) } } };
+
+    await addRegions({
+      manager: manager as never,
+      regions: [
+        getRegionalGuidanceState('region', { positivePrompt: 'red fox', negativePrompt: 'blur', autoNegative: true }),
+      ],
+      g,
+      bbox: { x: 0, y: 0, width: 1024, height: 1024 },
+      model: { base: 'anima' } as never,
+      posCond,
+      negCond,
+      posCondCollect,
+      negCondCollect,
+      ipAdapterCollect,
+      fluxReduxCollect: null,
+    });
+
+    const graph = g.getGraph();
+    const regional = Object.values(graph.nodes).filter(
+      (node) => node.type === 'anima_text_encoder' && node.id !== posCond.id && node.id !== negCond.id
+    );
+    expect(regional).toHaveLength(3);
+    for (const node of regional) {
+      const inputs = graph.edges.filter((edge) => edge.destination.node_id === node.id).map((e) => e.destination.field);
+      expect(inputs.sort()).toEqual(['mask', 'qwen3_5_encoder', 'qwen3_encoder']);
+    }
+  });
+});

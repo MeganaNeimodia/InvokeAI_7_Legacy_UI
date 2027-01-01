@@ -844,6 +844,25 @@ describe('ImageMetadataHandlers — Anima / Z-Image / FLUX.1 recall gating', () 
     });
   });
 
+  describe('AnimaQwen35EncoderModel', () => {
+    const parse = (variant: string) => {
+      currentBase = 'anima';
+      nextResolved = fakeModel('qwen3_5_encoder', 'any', { variant });
+      return ImageMetadataHandlers.AnimaQwen35EncoderModel.parse(
+        { model: fakeMain('anima'), qwen3_5_encoder: nextResolved },
+        makeStore()
+      );
+    };
+
+    it('recalls the 4B encoder', async () => {
+      expect((await parse('qwen3_5_4b')).key).toBe('qwen3_5_encoder-key');
+    });
+
+    it('rejects the 9B encoder of MOSS-Image', async () => {
+      await expect(parse('qwen3_5_9b')).rejects.toThrow();
+    });
+  });
+
   describe('ZImageQwen3EncoderModel', () => {
     it('parses a Z-Image image while Z-Image is selected', async () => {
       currentBase = 'z-image';

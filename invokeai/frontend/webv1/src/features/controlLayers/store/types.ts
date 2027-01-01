@@ -968,6 +968,7 @@ export const zParamsState = z.object({
   // Anima model components - uses Qwen3 0.6B + bundled T5-XXL tokenizer + QwenImage VAE
   animaVaeModel: zParameterVAEModel.nullable(), // Optional: Separate QwenImage/FLUX VAE for Anima
   animaQwen3EncoderModel: zModelIdentifierField.nullable(), // Optional: Separate Qwen3 0.6B Encoder for Anima
+  animaQwen35EncoderModel: zModelIdentifierField.nullable().default(null), // Qwen3.5 4B Encoder, read by Anima-3.8B only
   animaScheduler: zParameterAnimaScheduler,
   animaLLLiteModel: zModelIdentifierField.nullable().default(null), // Optional: ControlNet-LLLite inpaint adapter for Anima
   animaLLLiteWeight: z.number().min(-10).max(10).default(1),
@@ -1110,6 +1111,7 @@ export const getInitialParamsState = (): ParamsState => ({
   zImageQwen3SourceModel: null,
   animaVaeModel: null,
   animaQwen3EncoderModel: null,
+  animaQwen35EncoderModel: null,
   animaScheduler: 'euler',
   animaLLLiteModel: null,
   animaLLLiteWeight: 1,

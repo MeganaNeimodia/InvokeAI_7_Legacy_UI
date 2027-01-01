@@ -1,5 +1,9 @@
 import type { AppDispatch, RootState } from 'app/store/store';
-import { animaQwen3EncoderModelSelected, animaVaeModelSelected } from 'features/controlLayers/store/paramsSlice';
+import {
+  animaQwen3EncoderModelSelected,
+  animaQwen35EncoderModelSelected,
+  animaVaeModelSelected,
+} from 'features/controlLayers/store/paramsSlice';
 import type { Logger } from 'roarr';
 import type { AnyModelConfig } from 'services/api/types';
 import type { JsonObject } from 'type-fest';
@@ -32,6 +36,17 @@ const qwen3Encoder = {
   format: 'checkpoint',
 } as unknown as AnyModelConfig;
 
+const qwen35Encoder = (variant: 'qwen3_5_4b' | 'qwen3_5_9b') =>
+  ({
+    key: variant,
+    hash: 'h',
+    name: variant,
+    base: 'any',
+    type: 'qwen3_5_encoder',
+    variant,
+    format: 'checkpoint',
+  }) as unknown as AnyModelConfig;
+
 const uninstalled = { key: 'gone', hash: 'h', name: 'Gone', base: 'anima', type: 'vae' };
 
 const makeState = (params: Record<string, unknown>) =>
@@ -40,6 +55,7 @@ const makeState = (params: Record<string, unknown>) =>
       model: { key: 'anima-main', hash: 'h', name: 'Anima', base: 'anima', type: 'main' },
       animaVaeModel: null,
       animaQwen3EncoderModel: null,
+      animaQwen35EncoderModel: null,
       ...params,
     },
   }) as unknown as RootState;
@@ -87,6 +103,28 @@ describe('handleAnimaComponents', () => {
     expect(dispatch).toHaveBeenCalledWith(
       animaQwen3EncoderModelSelected(expect.objectContaining({ key: qwen3Encoder.key }))
     );
+  });
+
+  it('fills the Qwen3.5 slot with the 4B encoder, never the 9B one', () => {
+    const intact = { animaVaeModel: animaVae, animaQwen3EncoderModel: qwen3Encoder };
+
+    expect(run([animaVae, qwen3Encoder, qwen35Encoder('qwen3_5_9b')], makeState(intact))).not.toHaveBeenCalled();
+    expect(
+      run([animaVae, qwen3Encoder, qwen35Encoder('qwen3_5_9b'), qwen35Encoder('qwen3_5_4b')], makeState(intact))
+    ).toHaveBeenCalledWith(animaQwen35EncoderModelSelected(expect.objectContaining({ key: 'qwen3_5_4b' })));
+  });
+
+  it('clears a Qwen3.5 encoder that is no longer installed', () => {
+    const dispatch = run(
+      [animaVae, qwen3Encoder],
+      makeState({
+        animaVaeModel: animaVae,
+        animaQwen3EncoderModel: qwen3Encoder,
+        animaQwen35EncoderModel: qwen35Encoder('qwen3_5_4b'),
+      })
+    );
+
+    expect(dispatch).toHaveBeenCalledWith(animaQwen35EncoderModelSelected(null));
   });
 
   it('leaves an intact configuration alone', () => {

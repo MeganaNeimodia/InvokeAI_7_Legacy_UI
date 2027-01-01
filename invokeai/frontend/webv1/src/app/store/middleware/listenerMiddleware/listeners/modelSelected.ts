@@ -6,6 +6,7 @@ import { buildSelectIsStaging, selectCanvasSessionId } from 'features/controlLay
 import { loraIsEnabledChanged } from 'features/controlLayers/store/lorasSlice';
 import {
   animaQwen3EncoderModelSelected,
+  animaQwen35EncoderModelSelected,
   animaVaeModelSelected,
   aspectRatioIdChanged,
   flux2DevMistralEncoderModelSelected,
@@ -68,6 +69,7 @@ import { modelConfigsAdapterSelectors, modelsApi, selectModelConfigsQuery } from
 import {
   selectAnimaCompatibleVAEModels,
   selectAnimaQwen3EncoderModels,
+  selectAnimaQwen35EncoderModels,
   selectAnimaVAEModels,
   selectFlux1VAEModels,
   selectGlobalRefImageModels,
@@ -219,7 +221,7 @@ export const addModelSelectedListener = (startAppListening: AppStartListening) =
         }
 
         // handle incompatible Anima models - clear if switching away from anima
-        const { animaVaeModel, animaQwen3EncoderModel } = state.params;
+        const { animaVaeModel, animaQwen3EncoderModel, animaQwen35EncoderModel } = state.params;
         if (newBase !== 'anima') {
           if (animaVaeModel) {
             dispatch(animaVaeModelSelected(null));
@@ -229,7 +231,17 @@ export const addModelSelectedListener = (startAppListening: AppStartListening) =
             dispatch(animaQwen3EncoderModelSelected(null));
             modelsUpdatedDisabledOrCleared += 1;
           }
+          if (animaQwen35EncoderModel) {
+            dispatch(animaQwen35EncoderModelSelected(null));
+            modelsUpdatedDisabledOrCleared += 1;
+          }
         } else {
+          // Filled for every Anima model, so it is ready when the user moves on to Anima-3.8B, the only one reading it.
+          const qwen35Encoder = selectAnimaQwen35EncoderModels(state)[0];
+          if (qwen35Encoder && !animaQwen35EncoderModel) {
+            dispatch(animaQwen35EncoderModelSelected(zModelIdentifierField.parse(qwen35Encoder)));
+          }
+
           // Switching to Anima - set defaults if no valid configuration exists
           const hasValidConfig = animaVaeModel && animaQwen3EncoderModel;
 

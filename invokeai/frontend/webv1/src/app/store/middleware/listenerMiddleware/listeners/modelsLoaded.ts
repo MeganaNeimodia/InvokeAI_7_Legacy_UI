@@ -4,6 +4,7 @@ import { controlLayerModelChanged, rgRefImageModelChanged } from 'features/contr
 import { loraDeleted } from 'features/controlLayers/store/lorasSlice';
 import {
   animaQwen3EncoderModelSelected,
+  animaQwen35EncoderModelSelected,
   animaVaeModelSelected,
   clipEmbedModelSelected,
   fluxVAESelected,
@@ -44,6 +45,7 @@ import type { AnyModelConfig } from 'services/api/types';
 import {
   isAnimaCompatibleVAEModelConfig,
   isAnimaQwen3EncoderModelConfig,
+  isAnimaQwen35EncoderModelConfig,
   isAnimaVAEModelConfig,
   isCLIPEmbedModelConfigOrSubmodel,
   isControlLayerModelConfig,
@@ -162,12 +164,19 @@ export const handleAnimaComponents: ModelHandler = (models, state, dispatch) => 
     nativeVaes: models.filter((model) => isAnimaVAEModelConfig(model)),
     compatibleVaes: models.filter((model) => isAnimaCompatibleVAEModelConfig(model)),
     availableEncoders: models.filter((model) => isAnimaQwen3EncoderModelConfig(model)),
+    selectedQwen35Encoder: state.params.animaQwen35EncoderModel,
+    availableQwen35Encoders: models.filter((model) => isAnimaQwen35EncoderModelConfig(model)),
   });
   if ('vae' in updates) {
     dispatch(animaVaeModelSelected(updates.vae ? zModelIdentifierField.parse(updates.vae) : null));
   }
   if ('encoder' in updates) {
     dispatch(animaQwen3EncoderModelSelected(updates.encoder ? zModelIdentifierField.parse(updates.encoder) : null));
+  }
+  if ('qwen35Encoder' in updates) {
+    dispatch(
+      animaQwen35EncoderModelSelected(updates.qwen35Encoder ? zModelIdentifierField.parse(updates.qwen35Encoder) : null)
+    );
   }
 };
 

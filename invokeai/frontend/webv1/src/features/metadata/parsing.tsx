@@ -9,6 +9,7 @@ import { bboxHeightChanged, bboxWidthChanged, canvasMetadataRecalled } from 'fea
 import { loraAllDeleted, loraRecalled } from 'features/controlLayers/store/lorasSlice';
 import {
   animaQwen3EncoderModelSelected,
+  animaQwen35EncoderModelSelected,
   animaVaeModelSelected,
   flux2DevMistralEncoderModelSelected,
   flux2VaeModelSelected,
@@ -161,6 +162,7 @@ import type { AnyModelConfig } from 'services/api/types';
 import {
   isAnimaCompatibleVAEModelConfig,
   isAnimaQwen3EncoderModelConfig,
+  isAnimaQwen35EncoderModelConfig,
   isFlux1VAEModelConfig,
   isFlux2VAEModelConfig,
   isQwen3EncoderModelConfig,
@@ -2068,6 +2070,35 @@ const AnimaQwen3EncoderModel: SingleMetadataHandler<ModelIdentifierField> = {
 };
 //#endregion AnimaQwen3EncoderModel
 
+//#region AnimaQwen35EncoderModel
+const AnimaQwen35EncoderModel: SingleMetadataHandler<ModelIdentifierField> = {
+  [SingleMetadataKey]: true,
+  type: 'AnimaQwen35EncoderModel',
+  parse: async (metadata, store) => {
+    assertMetadataModelBase(metadata, 'anima', 'AnimaQwen35EncoderModel');
+    // The 9B encoder of MOSS-Image shares the type, so check the variant too.
+    const parsed = await parseModelIdentifierMatching({
+      raw: getProperty(metadata, 'qwen3_5_encoder'),
+      store,
+      type: 'qwen3_5_encoder',
+      isCompatible: isAnimaQwen35EncoderModelConfig,
+      handlerType: 'AnimaQwen35EncoderModel',
+    });
+    const base = selectBase(store.getState());
+    assert(base === 'anima', 'AnimaQwen35EncoderModel handler only works with Anima models');
+    return Promise.resolve(parsed);
+  },
+  recall: (value, store) => {
+    store.dispatch(animaQwen35EncoderModelSelected(value));
+  },
+  i18nKey: 'metadata.qwen35Encoder',
+  LabelComponent: MetadataLabel,
+  ValueComponent: ({ value }: SingleMetadataValueProps<ModelIdentifierField>) => (
+    <MetadataPrimitiveValue value={`${value.name} (${value.base.toUpperCase()})`} />
+  ),
+};
+//#endregion AnimaQwen35EncoderModel
+
 //#region Flux2VAEModel
 /**
  * FLUX.2 Klein and FLUX.2 [dev] share a single VAE slot (`flux2VaeModel`) and the same
@@ -2568,6 +2599,7 @@ export const ImageMetadataHandlers = {
   ZImageQwen3SourceModel,
   AnimaVAEModel,
   AnimaQwen3EncoderModel,
+  AnimaQwen35EncoderModel,
   Flux2VAEModel,
   KleinQwen3EncoderModel,
   Flux2DevMistralEncoderModel,

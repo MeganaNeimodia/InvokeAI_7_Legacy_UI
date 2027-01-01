@@ -78,6 +78,7 @@ export const IMAGE_METADATA_ACTION_HANDLERS: ImageMetadataActionHandler[] = [
   ImageMetadataHandlers.ZImageQwen3SourceModel,
   ImageMetadataHandlers.AnimaVAEModel,
   ImageMetadataHandlers.AnimaQwen3EncoderModel,
+  ImageMetadataHandlers.AnimaQwen35EncoderModel,
   ImageMetadataHandlers.MiniMaxH3DurationSeconds,
   ImageMetadataHandlers.MiniMaxH3OutputMode,
   ImageMetadataHandlers.MiniMaxH3TransformerModel,

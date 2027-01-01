@@ -11,7 +11,7 @@ vi.mock('features/controlLayers/konva/util', () => ({
   getPrefixedId: (prefix: string) => `${prefix}:${nextId++}`,
 }));
 
-const model = {
+const baseModel = {
   key: 'anima-model',
   hash: 'anima-hash',
   name: 'Anima Generate',
@@ -19,8 +19,13 @@ const model = {
   type: 'main',
 };
 
+let model: Record<string, unknown> = baseModel;
+
 const animaVaeModel = { key: 'anima-vae', name: 'Anima VAE', base: 'any', type: 'vae' };
 const animaQwen3EncoderModel = { key: 'anima-qwen3', name: 'Qwen3 0.6B', base: 'any', type: 'qwen3_encoder' };
+
+const animaQwen35EncoderModel = { key: 'anima-qwen35', name: 'Qwen3.5 4B', base: 'any', type: 'qwen3_5_encoder' };
+let selectedQwen35Encoder: typeof animaQwen35EncoderModel | null = animaQwen35EncoderModel;
 
 const defaultParams: {
   cfgScale: number | number[];
@@ -37,6 +42,7 @@ vi.mock('features/controlLayers/store/paramsSlice', () => ({
   selectParamsSlice: vi.fn(() => params),
   selectAnimaVaeModel: vi.fn(() => animaVaeModel),
   selectAnimaQwen3EncoderModel: vi.fn(() => animaQwen3EncoderModel),
+  selectAnimaQwen35EncoderModel: vi.fn(() => selectedQwen35Encoder),
   selectAnimaScheduler: vi.fn(() => 'euler'),
 }));
 
@@ -110,6 +116,56 @@ describe('buildAnimaGraph', () => {
   afterEach(() => {
     nextId = 0;
     params = { ...defaultParams };
+    model = baseModel;
+    selectedQwen35Encoder = animaQwen35EncoderModel;
+  });
+
+  describe('Qwen3.5 encoder', () => {
+    const build = async () => {
+      const { g } = await buildAnimaGraph({
+        generationMode: 'txt2img',
+        manager: null,
+        state: { system: { shouldUseNSFWChecker: false, shouldUseWatermarker: false } } as never,
+      });
+      const graph = g.getGraph();
+      return {
+        metadata: g.getMetadataNode() as Record<string, unknown>,
+        loader: Object.values(graph.nodes).find((node) => node.type === 'anima_model_loader') as Record<
+          string,
+          unknown
+        >,
+        encoderTargets: graph.edges
+          .filter((edge) => edge.destination.field === 'qwen3_5_encoder')
+          .map((edge) => edge.destination.node_id.split(':')[0]),
+      };
+    };
+
+    it('feeds both prompts of Anima-3.8B', async () => {
+      model = { ...baseModel, variant: 'anima_qwen35' };
+
+      const { loader, encoderTargets, metadata } = await build();
+
+      expect(loader.qwen3_5_encoder_model).toEqual(animaQwen35EncoderModel);
+      expect(encoderTargets).toEqual(['pos_prompt', 'neg_prompt']);
+      expect(metadata.qwen3_5_encoder).toEqual(animaQwen35EncoderModel);
+    });
+
+    it('is left out for the other Anima models, even when one is selected', async () => {
+      model = { ...baseModel, variant: 'anima_qwen3' };
+
+      const { loader, encoderTargets, metadata } = await build();
+
+      expect(loader.qwen3_5_encoder_model).toBeUndefined();
+      expect(encoderTargets).toEqual([]);
+      expect(metadata.qwen3_5_encoder).toBeUndefined();
+    });
+
+    it('is required by Anima-3.8B', async () => {
+      model = { ...baseModel, variant: 'anima_qwen35' };
+      selectedQwen35Encoder = null;
+
+      await expect(build()).rejects.toThrow('Qwen3.5');
+    });
   });
 
   describe('CFG gating', () => {

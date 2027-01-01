@@ -14,6 +14,7 @@ import {
   isAnimaCompatibleVAEModelConfig,
   isAnimaInpaintControlNetModelConfig,
   isAnimaQwen3EncoderModelConfig,
+  isAnimaQwen35EncoderModelConfig,
   isAnimaVAEModelConfig,
   isCLIPEmbedModelConfigOrSubmodel,
   isControlLayerModelConfig,
@@ -120,6 +121,7 @@ export const useAnimaVAEModels = () => buildModelsHook(isAnimaVAEModelConfig)();
 /** The Anima VAE slot itself - wider than `useAnimaVAEModels`, which feeds Krea-2's pool. */
 export const useAnimaCompatibleVAEModels = () => buildModelsHook(isAnimaCompatibleVAEModelConfig)();
 export const useAnimaQwen3EncoderModels = () => buildModelsHook(isAnimaQwen3EncoderModelConfig)();
+export const useAnimaQwen35EncoderModels = () => buildModelsHook(isAnimaQwen35EncoderModelConfig)();
 export const useAnimaInpaintControlNetModels = () => buildModelsHook(isAnimaInpaintControlNetModelConfig)();
 export const useZImageDiffusersModels = () => buildModelsHook(isZImageDiffusersMainModelConfig)();
 export const useFlux2DiffusersModels = () => buildModelsHook(isFlux2DiffusersMainModelConfig)();
@@ -178,6 +180,7 @@ export const selectRegionalRefImageModels = buildModelsSelector(
   (config) => isIPAdapterModelConfig(config) || isFluxReduxModelConfig(config)
 );
 export const selectAnimaQwen3EncoderModels = buildModelsSelector(isAnimaQwen3EncoderModelConfig);
+export const selectAnimaQwen35EncoderModels = buildModelsSelector(isAnimaQwen35EncoderModelConfig);
 export const selectZImageQwen3EncoderModels = buildModelsSelector(isZImageQwen3EncoderModelConfig);
 export const selectQwenImageDiffusersModels = buildModelsSelector(isQwenImageDiffusersMainModelConfig);
 export const selectQwenImageVAEModels = buildModelsSelector(isQwenImageVAEModelConfig);

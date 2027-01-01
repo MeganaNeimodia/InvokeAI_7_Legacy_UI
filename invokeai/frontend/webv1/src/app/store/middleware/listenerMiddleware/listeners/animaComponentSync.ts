@@ -9,11 +9,15 @@ type AnimaComponentSyncArg = {
   compatibleVaes: ModelIdentifierField[];
   /** Qwen3 0.6B encoders - the only variant whose 1024-wide embeddings Anima can consume. */
   availableEncoders: ModelIdentifierField[];
+  selectedQwen35Encoder?: ModelIdentifierField | null;
+  /** Qwen3.5 4B encoders, which only Anima-3.8B reads. */
+  availableQwen35Encoders?: ModelIdentifierField[];
 };
 
 type AnimaComponentUpdates = {
   vae?: ModelIdentifierField | null;
   encoder?: ModelIdentifierField | null;
+  qwen35Encoder?: ModelIdentifierField | null;
 };
 
 /**
@@ -28,6 +32,7 @@ type AnimaComponentUpdates = {
  */
 export const getAnimaComponentUpdates = (arg: AnimaComponentSyncArg): AnimaComponentUpdates => {
   const { selectedVae, selectedEncoder, nativeVaes, compatibleVaes, availableEncoders } = arg;
+  const { selectedQwen35Encoder, availableQwen35Encoders = [] } = arg;
 
   // Same preference as the modelSelected listener: a native Anima VAE beats a FLUX/Wan fallback, which
   // the loader merely tolerates and which decodes on a different code path.
@@ -40,10 +45,18 @@ export const getAnimaComponentUpdates = (arg: AnimaComponentSyncArg): AnimaCompo
   const selectedEncoderIsAvailable =
     hasSelectedEncoder && availableEncoders.some((encoder) => encoder.key === selectedEncoder.key);
 
+  const defaultQwen35Encoder = availableQwen35Encoders[0];
+  const selectedQwen35EncoderIsAvailable = availableQwen35Encoders.some(
+    (encoder) => encoder.key === selectedQwen35Encoder?.key
+  );
+
   return {
     ...(!selectedVaeIsAvailable && (hasSelectedVae || defaultVae) ? { vae: defaultVae ?? null } : {}),
     ...(!selectedEncoderIsAvailable && (hasSelectedEncoder || defaultEncoder)
       ? { encoder: defaultEncoder ?? null }
+      : {}),
+    ...(!selectedQwen35EncoderIsAvailable && (selectedQwen35Encoder || defaultQwen35Encoder)
+      ? { qwen35Encoder: defaultQwen35Encoder ?? null }
       : {}),
   };
 };

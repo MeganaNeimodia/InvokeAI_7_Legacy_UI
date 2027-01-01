@@ -14,10 +14,12 @@ import {
   animaLLLiteModelSelected,
   animaLLLiteWeightChanged,
   animaQwen3EncoderModelSelected,
+  animaQwen35EncoderModelSelected,
   animaVaeModelSelected,
   selectAnimaLLLiteModel,
   selectAnimaLLLiteWeight,
   selectAnimaQwen3EncoderModel,
+  selectAnimaQwen35EncoderModel,
   selectAnimaVaeModel,
 } from 'features/controlLayers/store/paramsSlice';
 import { zModelIdentifierField } from 'features/nodes/types/common';
@@ -27,8 +29,16 @@ import {
   useAnimaCompatibleVAEModels,
   useAnimaInpaintControlNetModels,
   useAnimaQwen3EncoderModels,
+  useAnimaQwen35EncoderModels,
 } from 'services/api/hooks/modelsByType';
-import type { ControlNetModelConfig, Qwen3EncoderModelConfig, VAEModelConfig } from 'services/api/types';
+import { useSelectedModelConfig } from 'services/api/hooks/useSelectedModelConfig';
+import type {
+  ControlNetModelConfig,
+  Qwen3EncoderModelConfig,
+  Qwen35EncoderModelConfig,
+  VAEModelConfig,
+} from 'services/api/types';
+import { isAnimaQwen35MainModelConfig } from 'services/api/types';
 
 /**
  * Anima VAE Model Select - Anima-base VAE models (QwenImage/Wan 2.1 VAE) plus the other VAEs the Anima
@@ -118,6 +128,50 @@ const ParamAnimaQwen3EncoderModelSelect = memo(() => {
 });
 
 ParamAnimaQwen3EncoderModelSelect.displayName = 'ParamAnimaQwen3EncoderModelSelect';
+
+/**
+ * Qwen35.5 4B Encoder Model Select - the second text encoder, which only Anima-3.8B reads
+ */
+const ParamAnimaQwen35EncoderModelSelect = memo(() => {
+  const dispatch = useAppDispatch();
+  const { t } = useTranslation();
+  const animaQwen35EncoderModel = useAppSelector(selectAnimaQwen35EncoderModel);
+  const [modelConfigs, { isLoading }] = useAnimaQwen35EncoderModels();
+
+  const _onChange = useCallback(
+    (model: Qwen35EncoderModelConfig | null) => {
+      if (model) {
+        dispatch(animaQwen35EncoderModelSelected(zModelIdentifierField.parse(model)));
+      } else {
+        dispatch(animaQwen35EncoderModelSelected(null));
+      }
+    },
+    [dispatch]
+  );
+
+  const { options, value, onChange, noOptionsMessage } = useModelCombobox({
+    modelConfigs,
+    onChange: _onChange,
+    selectedModel: animaQwen35EncoderModel,
+    isLoading,
+  });
+
+  return (
+    <FormControl minW={0} flexGrow={1} gap={2}>
+      <FormLabel m={0}>{t('modelManager.animaQwen35Encoder')}</FormLabel>
+      <Combobox
+        value={value}
+        options={options}
+        onChange={onChange}
+        noOptionsMessage={noOptionsMessage}
+        isClearable
+        placeholder={t('modelManager.animaQwen35EncoderPlaceholder')}
+      />
+    </FormControl>
+  );
+});
+
+ParamAnimaQwen35EncoderModelSelect.displayName = 'ParamAnimaQwen35EncoderModelSelect';
 
 /**
  * Anima ControlNet-LLLite Inpaint Adapter Model Select (optional)
@@ -227,15 +281,18 @@ const ParamAnimaLLLiteWeight = memo(() => {
 ParamAnimaLLLiteWeight.displayName = 'ParamAnimaLLLiteWeight';
 
 /**
- * Combined component for Anima model selection (VAE + Qwen3 Encoder + optional Inpaint Adapter)
+ * Combined component for Anima model selection (VAE + Qwen3 Encoder + Qwen3.5 Encoder for 3.8B + optional Inpaint Adapter)
  */
 const ParamAnimaModelSelect = () => {
   const animaLLLiteModel = useAppSelector(selectAnimaLLLiteModel);
+  const modelConfig = useSelectedModelConfig();
+  const needsQwen35Encoder = !!modelConfig && isAnimaQwen35MainModelConfig(modelConfig);
 
   return (
     <>
       <ParamAnimaVaeModelSelect />
       <ParamAnimaQwen3EncoderModelSelect />
+      {needsQwen35Encoder && <ParamAnimaQwen35EncoderModelSelect />}
       <ParamAnimaLLLiteModelSelect />
       {animaLLLiteModel !== null && <ParamAnimaLLLiteWeight />}
     </>
