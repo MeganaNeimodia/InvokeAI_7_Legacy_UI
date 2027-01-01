@@ -88,6 +88,7 @@ Merge release tags only, never `main`. Replace `v7.0.3` with the new tag and `v7
 | Wildcards in prompts (`__name__`) in the old interface | `invokeai/frontend/webv1/src/features/dynamicPrompts` |
 | Control layers for FLUX.2 [dev], Qwen Image and Krea-2 in the old interface | `invokeai/frontend/webv1/src/features/controlLayers/store`, `invokeai/frontend/webv1/src/features/nodes/util/graph/generation/addControlAdapters.ts` |
 | Interface switch | `invokeai/frontend/cli/arg_parser.py`, `invokeai/app/api/frontend.py`, `invokeai/app/api_app.py` |
+| README shown on GitHub (the upstream `README.md` is unchanged) | `.github/README.md`, `.github/readme/legacy-ui` |
 | Packaging | `pyproject.toml`, `scripts/build_wheel.sh`, `Makefile`, `.gitignore` |
 | BatchNorm on Windows + ROCm ([ROCm/TheRock#9206](https://github.com/ROCm/TheRock/issues/9206)) | `invokeai/backend/util/rocm_batch_norm.py`, `invokeai/app/util/startup_utils.py`, `invokeai/app/invocations/infill.py`, and `execution_device` in the model loader |
 
