@@ -216,4 +216,22 @@ describe('primary main model options', () => {
       'minimax-diffusers',
     ]);
   });
+
+  it('offers a MiniMax H3-Image file, but not the folder that only holds its components', () => {
+    const config = (key: string, format: string, components_only?: boolean) =>
+      ({
+        key,
+        name: key,
+        type: 'main',
+        base: 'minimax-h3-image',
+        format,
+        components_only,
+      }) as unknown as MainModelConfig;
+    const configs = [
+      config('components', 'diffusers', true),
+      config('full', 'diffusers', false),
+      config('file', 'checkpoint'),
+    ];
+    expect(selectPrimaryMainModelOptions(configs).map(({ key }) => key)).toEqual(['full', 'file']);
+  });
 });

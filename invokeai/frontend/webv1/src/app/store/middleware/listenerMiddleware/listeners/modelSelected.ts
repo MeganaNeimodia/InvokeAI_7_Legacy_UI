@@ -885,7 +885,7 @@ export const addModelSelectedListener = (startAppListening: AppStartListening) =
         }
       }
 
-      // FLUX.3, MOSS-Image and Qwen-Image-2.1 share the standalone component slots; every other base leaves them empty
+      // FLUX.3, MiniMax H3-Image, MOSS-Image and Qwen-Image-2.1 share the standalone component slots; every other base leaves them empty
       if (newModel.key !== state.params.model?.key) {
         const { data: modelConfigs } = selectModelConfigsQuery(state);
         syncStandaloneComponents({

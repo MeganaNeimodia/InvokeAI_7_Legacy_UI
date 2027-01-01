@@ -1330,6 +1330,20 @@ describe('standalone component recall', () => {
     await expect(ImageMetadataHandlers.VAEModel.parse(metadata, makeStore())).rejects.toThrow();
   });
 
+  it('recalls the component folder and encoder of a MiniMax H3-Image image', async () => {
+    currentBase = 'minimax-h3-image';
+    const folder = {
+      ...fakeModel('main', 'minimax-h3-image', { format: 'diffusers', submodels: { vae: {} } }),
+      key: 'folder-key',
+    };
+    const encoder = fakeModel('qwen3_vl_encoder', 'minimax-h3', { format: 'checkpoint' });
+    modelRegistry = { [folder.key]: folder, [encoder.key]: encoder };
+    const metadata = { model: main('minimax-h3-image'), vae: folder, qwen3_vl_encoder: encoder };
+
+    expect((await ImageMetadataHandlers.StandaloneVAEModel.parse(metadata, makeStore())).key).toBe(folder.key);
+    expect((await ImageMetadataHandlers.StandaloneTextEncoderModel.parse(metadata, makeStore())).key).toBe(encoder.key);
+  });
+
   it('refuses components from an image of another base', async () => {
     currentBase = 'flux3';
     const vae = fakeModel('vae', 'flux2');

@@ -28,7 +28,8 @@ export type ImageOutputNodes =
   | 'ideogram4_l2i'
   | 'anima_l2i'
   | 'wan_l2i'
-  | 'minimax_h3_latents_to_image';
+  | 'minimax_h3_latents_to_image'
+  | 'minimax_h3_image_l2i';
 
 export type LatentToImageNodes =
   | 'l2i'
@@ -42,7 +43,8 @@ export type LatentToImageNodes =
   | 'ernie_image_vae_decode'
   | 'anima_l2i'
   | 'wan_l2i'
-  | 'minimax_h3_latents_to_image';
+  | 'minimax_h3_latents_to_image'
+  | 'minimax_h3_image_l2i';
 
 export type ImageToLatentsNodes =
   | 'i2l'
@@ -70,17 +72,23 @@ export type DenoiseLatentsNodes =
   | 'qwen_image_2_1_denoise'
   | 'anima_denoise'
   | 'wan_denoise'
-  | 'minimax_h3_denoise';
+  | 'minimax_h3_denoise'
+  | 'minimax_h3_image_denoise';
 
 /**
  * Denoise nodes that support masked denoising (inpaint/outpaint). ERNIE-Image's denoise node
  * has no `denoise_mask` input (it is text-to-image only), and MiniMax H3's denoise node has
- * neither `denoise_mask` nor `denoising_start/end` (txt2img/t2v only), so they are excluded. FLUX.3, MOSS-Image and Qwen-Image-2.1
- * could do it, but their graph builders here are text-to-image only.
+ * neither `denoise_mask` nor `denoising_start/end` (txt2img/t2v only), so they are excluded. FLUX.3, MiniMax
+ * H3-Image, MOSS-Image and Qwen-Image-2.1 could do it, but their graph builders here are text-to-image only.
  */
 export type MaskableDenoiseNodes = Exclude<
   DenoiseLatentsNodes,
-  'ernie_image_denoise' | 'minimax_h3_denoise' | 'flux3_denoise' | 'moss_image_denoise' | 'qwen_image_2_1_denoise'
+  | 'ernie_image_denoise'
+  | 'minimax_h3_denoise'
+  | 'minimax_h3_image_denoise'
+  | 'flux3_denoise'
+  | 'moss_image_denoise'
+  | 'qwen_image_2_1_denoise'
 >;
 
 export type MainModelLoaderNodes =
@@ -100,7 +108,8 @@ export type MainModelLoaderNodes =
   | 'qwen_image_2_1_model_loader'
   | 'anima_model_loader'
   | 'wan_model_loader'
-  | 'minimax_h3_model_loader';
+  | 'minimax_h3_model_loader'
+  | 'minimax_h3_image_model_loader';
 
 export type VaeSourceNodes = 'seamless' | 'vae_loader';
 

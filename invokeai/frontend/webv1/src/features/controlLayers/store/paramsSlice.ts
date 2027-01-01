@@ -1462,6 +1462,10 @@ export const selectModelSupportsSteps = createSelector(selectModel, (model) => {
   if (model.base === 'external') {
     return false;
   }
+  if (model.base === 'minimax-h3-image') {
+    // Distilled to a fixed six-step schedule
+    return false;
+  }
   if (model.base === 'ideogram-4') {
     // Ideogram 4 bundles step count into its sampler preset, so there is no standalone steps control.
     return false;

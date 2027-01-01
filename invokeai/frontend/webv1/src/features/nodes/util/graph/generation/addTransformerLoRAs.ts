@@ -12,6 +12,12 @@ type AddTransformerLoRAsArg = { state: RootState; g: Graph } & (
       denoise: Invocation<'flux3_denoise'>;
     }
   | {
+      base: 'minimax-h3-image';
+      loaderType: 'minimax_h3_image_lora_collection_loader';
+      modelLoader: Invocation<'minimax_h3_image_model_loader'>;
+      denoise: Invocation<'minimax_h3_image_denoise'>;
+    }
+  | {
       base: 'moss-image';
       loaderType: 'moss_image_lora_collection_loader';
       modelLoader: Invocation<'moss_image_model_loader'>;

@@ -771,6 +771,23 @@ export const isMiniMaxH3CheckpointMainModelConfig = (config: AnyModelConfigWithE
   return config.type === 'main' && config.base === 'minimax-h3' && config.format === 'checkpoint';
 };
 
+/** MiniMax H3-Image Diffusers folders: what supplies a single-file main with its VAE, tokenizer and processor. */
+export const isMiniMaxH3ImageComponentSourceModelConfig = (config: AnyModelConfig): config is VAEModelConfig => {
+  return (
+    config.type === 'main' &&
+    config.base === 'minimax-h3-image' &&
+    config.format === 'diffusers' &&
+    checkSubmodels(['vae'], config)
+  );
+};
+
+/** A MiniMax H3-Image folder without transformer weights, which can only be a component source. */
+const isMiniMaxH3ImageComponentsOnlyModelConfig = (config: AnyModelConfigWithExternal): boolean =>
+  config.type === 'main' &&
+  config.base === 'minimax-h3-image' &&
+  config.format === 'diffusers' &&
+  config.components_only;
+
 /** TI2V-5B is the single-transformer Wan variant: it has no expert pair, so no expert
  *  tag on it means anything. Both predicates below have to agree about that, or a file
  *  can fall through the gap between them. */
@@ -829,7 +846,7 @@ export const isWanLowNoisePartnerOption = (config: AnyModelConfigWithExternal): 
  *  modelsLoaded listener), and filtering in only some of them means the excluded models
  *  are still reachable.
  *
- *  It hides MiniMax H3 single-file transformer overrides, plus Wan A14B low-noise
+ *  It hides MiniMax H3 single-file transformer overrides and MiniMax H3-Image component folders, plus Wan A14B low-noise
  *  experts only when the user has a partner to
  *  pick instead. The steer is worth making — a low-noise expert belongs in the
  *  Transformer (Low Noise) slot, and running it alone gives visibly worse output — but
@@ -858,7 +875,10 @@ export const selectPrimaryMainModelOptions = <T extends AnyModelConfigWithExtern
     );
 
   return configs.filter(
-    (config) => !isMiniMaxH3CheckpointMainModelConfig(config) && (!isLowExpert(config) || !hasPartner(config))
+    (config) =>
+      !isMiniMaxH3CheckpointMainModelConfig(config) &&
+      !isMiniMaxH3ImageComponentsOnlyModelConfig(config) &&
+      (!isLowExpert(config) || !hasPartner(config))
   );
 };
 

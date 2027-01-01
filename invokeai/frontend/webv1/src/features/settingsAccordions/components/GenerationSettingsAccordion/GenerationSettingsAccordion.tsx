@@ -53,7 +53,7 @@ import { useTranslation } from 'react-i18next';
 import { useSelectedModelConfig } from 'services/api/hooks/useSelectedModelConfig';
 import { isFluxFillMainModelModelConfig } from 'services/api/types';
 
-import { shouldShowStandardScheduler } from './generationSettingsVisibility';
+import { shouldShowCfgScale, shouldShowStandardScheduler } from './generationSettingsVisibility';
 
 const formLabelProps: FormLabelProps = {
   minW: '4rem',
@@ -80,7 +80,8 @@ export const GenerationSettingsAccordion = memo(() => {
   const modelSupportsSteps = useAppSelector(selectModelSupportsSteps);
   // PiD is available for any base whose graph builder wires a PiD decode (currently FLUX and FLUX.2).
   const isPidSupported = getIsPidSupportedBase(modelConfig?.base);
-  const hasExpanderContent = isExternal ? modelSupportsGuidance || modelSupportsSteps : true;
+  // MiniMax H3-Image has a fixed schedule without guidance, so there is nothing to set
+  const hasExpanderContent = isExternal ? modelSupportsGuidance || modelSupportsSteps : base !== 'minimax-h3-image';
 
   const selectBadges = useMemo(
     () =>
@@ -131,7 +132,7 @@ export const GenerationSettingsAccordion = memo(() => {
                   <ParamGuidance />
                 )}
                 {!isExternal && isFlux2Dev && <ParamGuidance />}
-                {!isExternal && !isFLUX && !isFlux2 && !isIdeogram4 && !isMiniMaxH3 && <ParamCFGScale />}
+                {shouldShowCfgScale(base) && <ParamCFGScale />}
                 {!isExternal && isWan && <ParamWanGuidanceScaleLowNoise />}
                 {!isExternal && isMiniMaxH3 && <ParamMiniMaxH3OutputMode />}
                 {!isExternal && isMiniMaxH3 && <ParamMiniMaxH3Duration />}

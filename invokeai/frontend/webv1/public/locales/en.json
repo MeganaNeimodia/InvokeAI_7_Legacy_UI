@@ -1821,6 +1821,7 @@
             "noZImageQwen3EncoderSourceSelected": "No Qwen3 Encoder source: Select Qwen3 Encoder or Qwen3 Source model",
             "zImageQwen3EncoderIncompatible": "Selected Qwen3 Encoder is incompatible with Z-Image: select a Qwen3 4B encoder",
             "noStandaloneVaeModelSelected": "Non-Diffusers {{model}}: select a VAE in Advanced settings",
+            "noSeparateTextEncoderModelSelected": "{{model}}: select a {{encoder}} in Advanced settings",
             "noStandaloneTextEncoderModelSelected": "Non-Diffusers {{model}}: select a {{encoder}} in Advanced settings",
             "flux3KleinNoCfg": "FLUX.3 Klein works without CFG: set CFG Scale to 1",
             "noKrea2VaeModelSelected": "Non-diffusers Krea-2: select a VAE in Advanced settings",

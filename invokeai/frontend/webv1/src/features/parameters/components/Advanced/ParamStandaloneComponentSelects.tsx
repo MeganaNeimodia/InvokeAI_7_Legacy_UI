@@ -91,7 +91,7 @@ const ParamStandaloneTextEncoderModelSelect = memo(() => {
 });
 ParamStandaloneTextEncoderModelSelect.displayName = 'ParamStandaloneTextEncoderModelSelect';
 
-/** VAE and text encoder picks for FLUX.3, MOSS-Image and Qwen-Image-2.1. Optional with a Diffusers main, required otherwise. */
+/** VAE and text encoder picks of the bases in `getStandaloneComponentFilters`. Single-file mains need both. */
 const ParamStandaloneComponentSelects = () => (
   <>
     <ParamStandaloneVaeModelSelect />

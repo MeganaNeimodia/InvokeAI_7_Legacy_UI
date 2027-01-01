@@ -22,6 +22,7 @@ import { buildFLUXGraph } from 'features/nodes/util/graph/generation/buildFLUXGr
 import { buildIdeogram4Graph } from 'features/nodes/util/graph/generation/buildIdeogram4Graph';
 import { buildKrea2Graph } from 'features/nodes/util/graph/generation/buildKrea2Graph';
 import { buildMiniMaxH3Graph } from 'features/nodes/util/graph/generation/buildMiniMaxH3Graph';
+import { buildMiniMaxH3ImageGraph } from 'features/nodes/util/graph/generation/buildMiniMaxH3ImageGraph';
 import { buildMossImageGraph } from 'features/nodes/util/graph/generation/buildMossImageGraph';
 import { buildQwenImage21Graph } from 'features/nodes/util/graph/generation/buildQwenImage21Graph';
 import { buildQwenImageGraph } from 'features/nodes/util/graph/generation/buildQwenImageGraph';
@@ -83,6 +84,8 @@ const enqueueCanvas = async (store: AppStore, canvasManager: CanvasManager, prep
         return await buildKrea2Graph(graphBuilderArg);
       case 'flux3':
         return await buildFlux3Graph(graphBuilderArg);
+      case 'minimax-h3-image':
+        return await buildMiniMaxH3ImageGraph(graphBuilderArg);
       case 'moss-image':
         return await buildMossImageGraph(graphBuilderArg);
       case 'qwen-image-2-1':

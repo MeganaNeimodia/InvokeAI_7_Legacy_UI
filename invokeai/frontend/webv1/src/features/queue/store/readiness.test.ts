@@ -1250,6 +1250,14 @@ describe('readiness checks – FLUX.3 and Qwen-Image-2.1', () => {
     }
   );
 
+  it('requires the encoder for every MiniMax H3-Image model, and the VAE for a single-file one', () => {
+    const vae = 'parameters.invoke.noStandaloneVaeModelSelected';
+    const encoder = 'parameters.invoke.noSeparateTextEncoderModelSelected';
+    expect(generateReasons(mainModel('minimax-h3-image'), {})).toEqual([vae, encoder]);
+    expect(generateReasons(mainModel('minimax-h3-image', { format: 'diffusers' }), {})).toEqual([encoder]);
+    expect(generateReasons(mainModel('minimax-h3-image'), picks)).toEqual([]);
+  });
+
   it('blocks CFG on the distilled FLUX.3 Klein only', () => {
     const reason = 'parameters.invoke.flux3KleinNoCfg';
     const klein = mainModel('flux3', { variant: 'flux3_klein' });

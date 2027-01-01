@@ -148,6 +148,7 @@ export const zMainModelBase = z.enum([
   'anima',
   'wan',
   'minimax-h3',
+  'minimax-h3-image',
 ]);
 type MainModelBase = z.infer<typeof zMainModelBase>;
 export const isMainModelBase = (base: unknown): base is MainModelBase => zMainModelBase.safeParse(base).success;

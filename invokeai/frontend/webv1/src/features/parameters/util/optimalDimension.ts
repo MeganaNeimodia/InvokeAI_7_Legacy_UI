@@ -36,6 +36,8 @@ export const getOptimalDimension = (base?: BaseModelType | null, pidScale = 1): 
     case 'minimax-h3':
       // Native canvas has a 768px short edge (soft cap 768x1344).
       return 768;
+    case 'minimax-h3-image':
+      return 2048;
     case 'ltx-2':
       // Declared canvas is 1280x704: a 704px short edge.
       return 704;
@@ -92,7 +94,7 @@ export const isInSDXLTrainingDimensions = (width: number, height: number): boole
  * Gets the grid size for a given base model. For Flux, the grid size is 16, otherwise it is 8.
  * - sd-1, sd-2, sdxl, anima: 8
  * - flux, flux3, moss-image, sd-3, qwen-image, z-image, ernie-image, wan: 16
- * - cogview4, qwen-image-2-1: 32
+ * - cogview4, qwen-image-2-1, minimax-h3, minimax-h3-image: 32
  * - default: 8
  *
  * Wan 2.2's transformer has ``patch_size=(1, 2, 2)``: it patch-embeds with
@@ -115,7 +117,8 @@ export const getGridSize = (base?: BaseModelType | null, pidScale = 1): number =
       gridSize = 32;
       break;
     case 'minimax-h3':
-      // The H3 denoise node hard-validates width/height as multiples of 32
+    case 'minimax-h3-image':
+      // The H3 denoise nodes hard-validate width/height as multiples of 32
       // (16x VAE spatial compression x patch size 2).
       gridSize = 32;
       break;

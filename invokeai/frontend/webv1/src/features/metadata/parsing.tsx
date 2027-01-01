@@ -1629,6 +1629,7 @@ const BASES_WITH_DEDICATED_VAE_HANDLER: ReadonlySet<BaseModelType> = new Set([
   'flux2', // Flux2VAEModel  -> params.flux2VaeModel (Klein + [dev])
   'krea-2', // Krea2VAEModel  -> params.krea2VaeModel
   'anima', // AnimaVAEModel  -> params.animaVaeModel
+  'minimax-h3-image', // StandaloneVAEModel -> params.standaloneVaeModel
   'moss-image', // StandaloneVAEModel -> params.standaloneVaeModel
   'flux3', // StandaloneVAEModel -> params.standaloneVaeModel
   'qwen-image-2-1', // StandaloneVAEModel -> params.standaloneVaeModel

@@ -365,7 +365,7 @@ const pushWanReasons = (
   }
 };
 
-/** FLUX.3, MOSS-Image and Qwen-Image-2.1 */
+/** FLUX.3, MiniMax H3-Image, MOSS-Image and Qwen-Image-2.1 */
 const pushStandaloneComponentReasons = (
   model: MainOrExternalModelConfig | null | undefined,
   params: ParamsState,
@@ -380,14 +380,16 @@ const pushStandaloneComponentReasons = (
     if (!params.standaloneVaeModel) {
       reasons.push({ content: i18n.t('parameters.invoke.noStandaloneVaeModelSelected', { model: name }) });
     }
-    if (!params.standaloneTextEncoderModel) {
-      reasons.push({
-        content: i18n.t('parameters.invoke.noStandaloneTextEncoderModelSelected', {
-          model: name,
-          encoder: filters.encoderName,
-        }),
-      });
-    }
+  }
+  if ((model.format !== 'diffusers' || filters.isEncoderAlwaysSeparate) && !params.standaloneTextEncoderModel) {
+    reasons.push({
+      content: i18n.t(
+        filters.isEncoderAlwaysSeparate
+          ? 'parameters.invoke.noSeparateTextEncoderModelSelected'
+          : 'parameters.invoke.noStandaloneTextEncoderModelSelected',
+        { model: name, encoder: filters.encoderName }
+      ),
+    });
   }
   if (model.base === 'flux3' && model.variant === 'flux3_klein') {
     // The distilled model samples without CFG, and its denoise node refuses a scale above 1

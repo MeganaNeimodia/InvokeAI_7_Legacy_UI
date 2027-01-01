@@ -1038,7 +1038,7 @@ export const zParamsState = z.object({
   // that has no bundled VAE / Qwen3-VL encoder. When null, they are extracted from the diffusers model.)
   krea2VaeModel: zParameterVAEModel.nullable(),
   krea2Qwen3VlEncoderModel: zModelIdentifierField.nullable(),
-  // Standalone VAE and text encoder of FLUX.3, MOSS-Image and Qwen-Image-2.1, see `getStandaloneComponentFilters`
+  // Standalone VAE and text encoder of FLUX.3, MiniMax H3-Image, MOSS-Image and Qwen-Image-2.1, see `getStandaloneComponentFilters`
   standaloneVaeModel: zParameterVAEModel.nullable().default(null),
   standaloneTextEncoderModel: zModelIdentifierField.nullable().default(null),
   // Krea-2 conditioning enhancers (optional; both default off so stock behaviour is unchanged)

@@ -19,7 +19,16 @@ const encoder4b = config('encoder-4b', 'qwen3_vl_encoder', 'any', { variant: 'qw
 const encoder8b = config('encoder-8b', 'qwen3_vl_encoder', 'any', { variant: 'qwen3_vl_8b' });
 const qwen35Encoder4b = config('qwen35-4b', 'qwen3_5_encoder', 'any', { variant: 'qwen3_5_4b' });
 const qwen35Encoder9b = config('qwen35-9b', 'qwen3_5_encoder', 'any', { variant: 'qwen3_5_9b' });
+const miniMaxComponents = config('minimax-components', 'main', 'minimax-h3-image', {
+  format: 'diffusers',
+  submodels: { vae: {} },
+});
+const miniMaxTransformer = config('minimax-transformer', 'main', 'minimax-h3-image', { format: 'checkpoint' });
+const encoder32b = config('encoder-32b', 'qwen3_vl_encoder', 'minimax-h3', { format: 'checkpoint' });
 const installed = [
+  miniMaxTransformer,
+  miniMaxComponents,
+  encoder32b,
   qwen35Encoder4b,
   qwen35Encoder9b,
   encoder8b,
@@ -60,6 +69,7 @@ const sync = (arg: {
 describe('syncStandaloneComponents', () => {
   it.each([
     { base: 'flux3', vae: 'flux2-vae', encoder: 'encoder-4b' },
+    { base: 'minimax-h3-image', vae: 'minimax-components', encoder: 'encoder-32b' },
     { base: 'moss-image', vae: 'flux2-vae', encoder: 'qwen35-9b' },
     { base: 'qwen-image-2-1', vae: 'qwen-image-21-vae', encoder: 'encoder-8b' },
   ] as const)('fills empty slots with components $base accepts', ({ base, vae, encoder }) => {
@@ -71,6 +81,10 @@ describe('syncStandaloneComponents', () => {
       vae: undefined,
       encoder: 'encoder-4b',
     });
+  });
+
+  it('picks the MiniMax H3-Image encoder for a Diffusers main too', () => {
+    expect(sync({ base: 'minimax-h3-image', format: 'diffusers' })).toEqual({ vae: undefined, encoder: 'encoder-32b' });
   });
 
   it('clears the slots when nothing installed fits', () => {

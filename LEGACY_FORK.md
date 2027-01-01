@@ -87,12 +87,16 @@ Merge release tags only, never `main`. Replace `v7.0.3` with the new tag and `v7
 | Vector layers and path editing in the old interface, from upstream commit `6b6bdbd8b6` (6.14.3) | `invokeai/frontend/webv1/src/features/controlLayers` |
 | Wildcards in prompts (`__name__`) in the old interface | `invokeai/frontend/webv1/src/features/dynamicPrompts` |
 | Control layers for FLUX.2 [dev], Qwen Image and Krea-2 in the old interface | `invokeai/frontend/webv1/src/features/controlLayers/store`, `invokeai/frontend/webv1/src/features/nodes/util/graph/generation/addControlAdapters.ts` |
-| FLUX.3, MOSS-Image and Qwen-Image-2.1 in the old interface | `buildFlux3Graph.ts`, `buildMossImageGraph.ts`, `buildQwenImage21Graph.ts` and `addTransformerLoRAs.ts` in `invokeai/frontend/webv1/src/features/nodes/util/graph/generation`, `invokeai/frontend/webv1/src/features/parameters/util/standaloneComponents.ts` |
+| FLUX.3, MiniMax H3-Image, MOSS-Image and Qwen-Image-2.1 in the old interface | `buildFlux3Graph.ts`, `buildMiniMaxH3ImageGraph.ts`, `buildMossImageGraph.ts`, `buildQwenImage21Graph.ts` and `addTransformerLoRAs.ts` in `invokeai/frontend/webv1/src/features/nodes/util/graph/generation`, `invokeai/frontend/webv1/src/features/parameters/util/standaloneComponents.ts` |
 | Interface switch | `invokeai/frontend/cli/arg_parser.py`, `invokeai/app/api/frontend.py`, `invokeai/app/api_app.py` |
 | README shown on GitHub (the upstream `README.md` is unchanged) | `.github/README.md`, `.github/readme/legacy-ui` |
 | Packaging | `pyproject.toml`, `scripts/build_wheel.sh`, `Makefile`, `.gitignore` |
 | BatchNorm on Windows + ROCm ([ROCm/TheRock#9206](https://github.com/ROCm/TheRock/issues/9206)) | `invokeai/backend/util/rocm_batch_norm.py`, `invokeai/app/util/startup_utils.py`, `invokeai/app/invocations/infill.py`, and `execution_device` in the model loader |
 
-The old interface can't generate with MiniMax H3-Image or LTX-2. It lists those models in the model manager; use
-`--web-new` to generate with them. FLUX.3, MOSS-Image and Qwen-Image-2.1 are text-to-image only, with LoRAs;
-image-to-image, inpainting, reference images and regional guidance still need `--web-new`.
+The old interface can't generate with LTX-2. It lists that model in the model manager; use `--web-new` to generate
+with it. FLUX.3, MiniMax H3-Image, MOSS-Image and Qwen-Image-2.1 are text-to-image only, with LoRAs; image-to-image,
+inpainting, reference images and regional guidance still need `--web-new`.
+
+[MiniMax H3-Image's licence](https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/blob/main/LICENSE) excludes the European Union,
+the United Kingdom, South Korea and the United States, for the model and for its images. Keep its images out of this
+repository, which is visible there. It needs the int8 files: InvokeAI refuses the smaller nvfp4 and w4a8 ones.

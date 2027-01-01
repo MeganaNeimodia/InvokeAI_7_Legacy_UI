@@ -69,6 +69,7 @@ export const getRegionalGuidanceWarnings = (
       model.base === 'sd-3' ||
       model.base === 'sd-2' ||
       model.base === 'flux3' ||
+      model.base === 'minimax-h3-image' ||
       model.base === 'moss-image' ||
       model.base === 'qwen-image-2-1'
     ) {

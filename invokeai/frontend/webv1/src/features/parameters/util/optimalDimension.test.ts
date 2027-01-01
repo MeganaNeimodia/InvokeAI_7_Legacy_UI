@@ -64,6 +64,10 @@ describe('getGridSize', () => {
     expect(getGridSize('moss-image')).toBe(16);
   });
 
+  it('returns 32 for minimax-h3-image', () => {
+    expect(getGridSize('minimax-h3-image')).toBe(32);
+  });
+
   it('returns 32 for qwen-image-2-1', () => {
     expect(getGridSize('qwen-image-2-1')).toBe(32);
   });

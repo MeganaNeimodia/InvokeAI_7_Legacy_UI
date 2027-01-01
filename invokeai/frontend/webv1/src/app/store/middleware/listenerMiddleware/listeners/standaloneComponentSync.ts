@@ -51,7 +51,7 @@ export const syncStandaloneComponents = (arg: SyncStandaloneComponentsArg): void
   const encoder = resolve(
     standaloneTextEncoderModel,
     filters ? models.filter(filters.isEncoder) : [],
-    isBundled,
+    isBundled && !filters?.isEncoderAlwaysSeparate,
     isModelChange
   );
 
