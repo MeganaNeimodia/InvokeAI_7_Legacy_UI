@@ -13,6 +13,11 @@ _config_file_help = r"""Path to the invokeai.yaml configuration file. If omitted
 _parser = ArgumentParser(description="Invoke Studio", formatter_class=RawTextHelpFormatter)
 _parser.add_argument("--root", type=str, help=_root_help)
 _parser.add_argument("--config", dest="config_file", type=str, help=_config_file_help)
+_frontend_group = _parser.add_mutually_exclusive_group()
+_frontend_group.add_argument(
+    "--web-legacy", action="store_true", help="Serve the legacy (6.x) frontend. This is the default."
+)
+_frontend_group.add_argument("--web-new", action="store_true", help="Serve the v7 frontend instead of the legacy one.")
 _parser.add_argument("--version", action="version", version=__version__, help="Displays the version and exits.")
 
 

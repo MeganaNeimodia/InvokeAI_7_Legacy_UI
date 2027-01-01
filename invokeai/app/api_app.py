@@ -66,6 +66,7 @@ from invokeai.app.services.users.users_common import UserDTO
 from invokeai.app.util.custom_openapi import get_openapi_func
 from invokeai.backend.util.logging import InvokeAILogger
 from invokeai.frontend import web
+from invokeai.frontend.cli.arg_parser import InvokeAIArgs
 
 app_config = get_config()
 logger = InvokeAILogger.get_logger(config=app_config)
@@ -967,6 +968,6 @@ if app_config.unsafe_disable_picklescan:
     )
 
 try:
-    mount_frontend(app, Path(web.__file__).parent)
+    mount_frontend(app, Path(web.__file__).parent, legacy=not getattr(InvokeAIArgs.args, "web_new", False))
 except RuntimeError as error:
     logger.warning(f"No UI found, skipping UI mount: {error}")
