@@ -16,7 +16,7 @@ import {
 const user = {
   user_id: 'user',
   email: 'user@example.com',
-  display_name: null,
+  username: null,
   is_admin: false,
   is_active: true,
 };
@@ -72,10 +72,10 @@ describe('refreshed token consumers', () => {
 
   it('updates profile data without replacing the refreshed token', () => {
     let state = authSliceConfig.slice.reducer(undefined, setCredentials({ token: 'new', user }));
-    state = authSliceConfig.slice.reducer(state, currentUserUpdated({ ...user, display_name: 'Updated' }));
+    state = authSliceConfig.slice.reducer(state, currentUserUpdated({ ...user, username: 'Updated' }));
 
     expect(state.token).toBe('new');
-    expect(state.user?.display_name).toBe('Updated');
+    expect(state.user?.username).toBe('Updated');
 
     const profileSource = readFileSync(
       fileURLToPath(new URL('../components/UserProfile.tsx', import.meta.url)),

@@ -5,8 +5,9 @@ import { z } from 'zod';
 
 const zUser = z.object({
   user_id: z.string(),
-  email: z.string(),
-  display_name: z.string().nullable(),
+  // An account has a username, an email, or both.
+  email: z.string().nullable(),
+  username: z.string().nullable(),
   is_admin: z.boolean(),
   is_active: z.boolean(),
 });

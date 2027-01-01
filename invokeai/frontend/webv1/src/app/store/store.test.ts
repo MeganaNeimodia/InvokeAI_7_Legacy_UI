@@ -41,7 +41,7 @@ const runtimeConfig = {
 const user = {
   user_id: 'user',
   email: 'user@example.com',
-  display_name: null,
+  username: null,
   is_admin: false,
   is_active: true,
 };

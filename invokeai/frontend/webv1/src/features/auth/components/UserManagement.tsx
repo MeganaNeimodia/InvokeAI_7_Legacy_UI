@@ -37,7 +37,9 @@ import {
 } from '@invoke-ai/ui-library';
 import { useAppSelector } from 'app/store/storeHooks';
 import { selectCurrentUser } from 'features/auth/store/authSlice';
+import { getApiErrorDetail } from 'features/auth/util/apiErrorDetail';
 import { validatePasswordField } from 'features/auth/util/passwordUtils';
+import { getUserLabel } from 'features/auth/util/userLabel';
 import type { ChangeEvent, FormEvent } from 'react';
 import { memo, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -79,7 +81,7 @@ const UserFormModal = memo(({ isOpen, onClose, editUser }: UserFormModalProps) =
   const isEdit = !!editUser;
 
   const [email, setEmail] = useState(editUser?.email ?? '');
-  const [displayName, setDisplayName] = useState(editUser?.display_name ?? '');
+  const [username, setUsername] = useState(editUser?.username ?? '');
   const [password, setPassword] = useState('');
   const [isAdmin, setIsAdmin] = useState(editUser?.is_admin ?? false);
   const [showPassword, setShowPassword] = useState(false);
@@ -94,6 +96,8 @@ const UserFormModal = memo(({ isOpen, onClose, editUser }: UserFormModalProps) =
   const strictPasswordChecking = setupStatus?.strict_password_checking ?? true;
   // In edit mode, empty password means "no change" (allowEmpty=true); in create mode password is required (allowEmpty=false)
   const passwordValidation = validatePasswordField(password, t, strictPasswordChecking, isEdit);
+
+  const hasIdentifier = email.trim().length > 0 || username.trim().length > 0;
 
   const handleGeneratePassword = useCallback(async () => {
     try {
@@ -113,8 +117,8 @@ const UserFormModal = memo(({ isOpen, onClose, editUser }: UserFormModalProps) =
     setEmail(e.target.value);
   }, []);
 
-  const handleDisplayNameChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
-    setDisplayName(e.target.value);
+  const handleUsernameChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
+    setUsername(e.target.value);
   }, []);
 
   const handlePasswordChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
@@ -130,6 +134,9 @@ const UserFormModal = memo(({ isOpen, onClose, editUser }: UserFormModalProps) =
       e.preventDefault();
       setError(null);
 
+      if (!hasIdentifier) {
+        return;
+      }
       if (!isEdit && (!password || !passwordValidation.isValid)) {
         return;
       }
@@ -140,9 +147,11 @@ const UserFormModal = memo(({ isOpen, onClose, editUser }: UserFormModalProps) =
       try {
         if (isEdit && editUser) {
           const updateData: Parameters<typeof updateUser>[0]['data'] = {
-            display_name: displayName || null,
             is_admin: isAdmin,
           };
+          if (username.trim() !== (editUser.username ?? '')) {
+            updateData.username = username.trim() || null;
+          }
           if (password) {
             updateData.password = password;
           }
@@ -153,27 +162,24 @@ const UserFormModal = memo(({ isOpen, onClose, editUser }: UserFormModalProps) =
         } else {
           await createUser({
             email,
-            display_name: displayName || null,
+            username,
             password,
             is_admin: isAdmin,
           }).unwrap();
         }
         onClose();
       } catch (err) {
-        const detail =
-          err && typeof err === 'object' && 'data' in err && typeof (err as { data: unknown }).data === 'object'
-            ? ((err as { data: { detail?: string } }).data?.detail ?? t('auth.userManagement.saveFailed'))
-            : t('auth.userManagement.saveFailed');
-        setError(detail);
+        setError(getApiErrorDetail(err, t('auth.userManagement.saveFailed')));
       }
     },
     [
       isEdit,
       editUser,
       email,
-      displayName,
+      username,
       password,
       isAdmin,
+      hasIdentifier,
       passwordValidation.isValid,
       createUser,
       updateUser,
@@ -185,7 +191,7 @@ const UserFormModal = memo(({ isOpen, onClose, editUser }: UserFormModalProps) =
   // Reset local state when modal closes
   const handleClose = useCallback(() => {
     setEmail(editUser?.email ?? '');
-    setDisplayName(editUser?.display_name ?? '');
+    setUsername(editUser?.username ?? '');
     setPassword('');
     setIsAdmin(editUser?.is_admin ?? false);
     setShowPassword(false);
@@ -203,7 +209,7 @@ const UserFormModal = memo(({ isOpen, onClose, editUser }: UserFormModalProps) =
           <ModalBody>
             <VStack spacing={4}>
               {!isEdit && (
-                <FormControl isRequired>
+                <FormControl>
                   <Grid templateColumns={FORM_GRID_COLUMNS} gap={4} alignItems="start">
                     <GridItem>
                       <FormLabel textAlign="right" mb={0} pt={2}>
@@ -227,15 +233,15 @@ const UserFormModal = memo(({ isOpen, onClose, editUser }: UserFormModalProps) =
                 <Grid templateColumns={FORM_GRID_COLUMNS} gap={4} alignItems="start">
                   <GridItem>
                     <FormLabel textAlign="right" mb={0} pt={2}>
-                      {t('auth.userManagement.displayName')}
+                      {t('auth.userManagement.username')}
                     </FormLabel>
                   </GridItem>
                   <GridItem>
                     <Input
                       type="text"
-                      value={displayName}
-                      onChange={handleDisplayNameChange}
-                      placeholder={t('auth.userManagement.displayNamePlaceholder')}
+                      value={username}
+                      onChange={handleUsernameChange}
+                      placeholder={t('auth.userManagement.usernamePlaceholder')}
                     />
                   </GridItem>
                 </Grid>
@@ -334,7 +340,7 @@ const UserFormModal = memo(({ isOpen, onClose, editUser }: UserFormModalProps) =
               type="submit"
               colorScheme="invokeBlue"
               isLoading={isLoading}
-              isDisabled={!isEdit && (!password || !passwordValidation.isValid)}
+              isDisabled={!hasIdentifier || (!isEdit && (!password || !passwordValidation.isValid))}
             >
               {isEdit ? t('common.save') : t('auth.userManagement.createUser')}
             </Button>
@@ -370,11 +376,7 @@ const DeleteUserModal = memo(({ isOpen, onClose, user }: DeleteUserModalProps) =
       await deleteUser(user.user_id).unwrap();
       onClose();
     } catch (err) {
-      const detail =
-        err && typeof err === 'object' && 'data' in err && typeof (err as { data: unknown }).data === 'object'
-          ? ((err as { data: { detail?: string } }).data?.detail ?? t('auth.userManagement.deleteFailed'))
-          : t('auth.userManagement.deleteFailed');
-      setError(detail);
+      setError(getApiErrorDetail(err, t('auth.userManagement.deleteFailed')));
     }
   }, [user, deleteUser, onClose, t]);
 
@@ -392,7 +394,7 @@ const DeleteUserModal = memo(({ isOpen, onClose, user }: DeleteUserModalProps) =
         <ModalBody>
           <Text>
             {t('auth.userManagement.deleteConfirm', {
-              name: user?.display_name ?? user?.email ?? '',
+              name: user ? getUserLabel(user) : '',
             })}
           </Text>
           {error && (
@@ -531,7 +533,7 @@ export const UserManagement = memo(() => {
           <Thead>
             <Tr>
               <Th>{t('auth.userManagement.email')}</Th>
-              <Th>{t('auth.userManagement.displayName')}</Th>
+              <Th>{t('auth.userManagement.username')}</Th>
               <Th>{t('auth.userManagement.role')}</Th>
               <Th>{t('auth.userManagement.status')}</Th>
               <Th>{t('auth.userManagement.actions')}</Th>
@@ -589,7 +591,7 @@ const UserRow = memo(({ user, isCurrentUser, onEdit, onDelete }: UserRowProps) =
   return (
     <Tr>
       <Td>
-        <Text fontSize="sm">{user.email}</Text>
+        <Text fontSize="sm">{user.email ?? '—'}</Text>
         {isCurrentUser && (
           <Badge colorScheme="invokeBlue" size="xs" ml={1}>
             {t('auth.userManagement.you')}
@@ -597,7 +599,7 @@ const UserRow = memo(({ user, isCurrentUser, onEdit, onDelete }: UserRowProps) =
         )}
       </Td>
       <Td>
-        <Text fontSize="sm">{user.display_name ?? '—'}</Text>
+        <Text fontSize="sm">{user.username ?? '—'}</Text>
       </Td>
       <Td>
         {user.is_admin ? (

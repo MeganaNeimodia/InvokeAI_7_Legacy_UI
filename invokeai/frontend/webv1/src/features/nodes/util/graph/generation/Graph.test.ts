@@ -659,6 +659,7 @@ describe('Graph', () => {
           source_api_response: null,
           source_url: null,
           source_urls: [],
+          roles: [],
           cover_image: null,
           type: 'main',
           trigger_phrases: null,

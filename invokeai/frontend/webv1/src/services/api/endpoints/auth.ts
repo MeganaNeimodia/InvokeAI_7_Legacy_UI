@@ -2,7 +2,8 @@ import { api } from 'services/api';
 import type { components } from 'services/api/schema';
 
 type LoginRequest = {
-  email: string;
+  /** Username or email address. */
+  identifier: string;
   password: string;
   remember_me?: boolean;
 };
@@ -14,8 +15,8 @@ type LoginResponse = {
 };
 
 type SetupRequest = {
-  email: string;
-  display_name: string;
+  email?: string | null;
+  username?: string | null;
   password: string;
 };
 
@@ -44,21 +45,23 @@ type SetupStatusResponse = {
 export type UserDTO = components['schemas']['UserDTO'];
 
 type AdminUserCreateRequest = {
-  email: string;
-  display_name?: string | null;
+  email?: string | null;
+  username?: string | null;
   password: string;
   is_admin?: boolean;
 };
 
+/** A field left out stays as it is; `username` sent as null is cleared. */
 type AdminUserUpdateRequest = {
-  display_name?: string | null;
+  username?: string | null;
   password?: string | null;
   is_admin?: boolean | null;
   is_active?: boolean | null;
 };
 
+/** As above. Changing the username or password needs `current_password`. */
 type UserProfileUpdateRequest = {
-  display_name?: string | null;
+  username?: string | null;
   current_password?: string | null;
   new_password?: string | null;
 };

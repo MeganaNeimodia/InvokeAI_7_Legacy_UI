@@ -19,6 +19,8 @@ import {
   isPiDDecoderModelConfig,
   isQwen3EncoderModelConfig,
   isQwen3VLEncoderModelConfig,
+  isQwen3VLVisionTowerModelConfig,
+  isQwen35EncoderModelConfig,
   isQwenVLEncoderModelConfig,
   isRefinerMainModelModelConfig,
   isSigLipModelConfig,
@@ -27,6 +29,7 @@ import {
   isT5EncoderModelConfig,
   isTextLLMModelConfig,
   isTIModelConfig,
+  isTinyAutoencoderModelConfig,
   isUnknownModelConfig,
   isVAEModelConfig,
   isWanT5EncoderModelConfig,
@@ -102,6 +105,16 @@ const MODEL_CATEGORIES: Record<ModelCategoryType, ModelCategoryData> = {
     i18nKey: 'modelManager.qwen3VLEncoder',
     filter: isQwen3VLEncoderModelConfig,
   },
+  qwen3_vl_vision_tower: {
+    category: 'qwen3_vl_vision_tower',
+    i18nKey: 'modelManager.qwen3VLVisionTower',
+    filter: isQwen3VLVisionTowerModelConfig,
+  },
+  qwen3_5_encoder: {
+    category: 'qwen3_5_encoder',
+    i18nKey: 'modelManager.qwen35Encoder',
+    filter: isQwen35EncoderModelConfig,
+  },
   wan_t5_encoder: {
     category: 'wan_t5_encoder',
     i18nKey: 'modelManager.wanT5Encoder',
@@ -126,6 +139,11 @@ const MODEL_CATEGORIES: Record<ModelCategoryType, ModelCategoryData> = {
     category: 'ltx2_duration_head',
     i18nKey: 'modelManager.ltx2DurationHead',
     filter: isLTX2DurationHeadModelConfig,
+  },
+  tiny_autoencoder: {
+    category: 'tiny_autoencoder',
+    i18nKey: 'modelManager.tinyAutoencoder',
+    filter: isTinyAutoencoderModelConfig,
   },
   control_lora: {
     category: 'control_lora',
@@ -202,6 +220,7 @@ export const MODEL_BASE_TO_COLOR: Record<BaseModelType, string> = {
   'sdxl-refiner': 'invokeBlue',
   flux: 'gold',
   flux2: 'gold',
+  flux3: 'gold',
   cogview4: 'red',
   'qwen-image': 'orange',
   'z-image': 'cyan',
@@ -213,7 +232,9 @@ export const MODEL_BASE_TO_COLOR: Record<BaseModelType, string> = {
   anima: 'invokePurple',
   wan: 'cyan',
   'minimax-h3': 'yellow',
+  'minimax-h3-image': 'yellow',
   'ltx-2': 'teal',
+  'moss-image': 'green',
   unknown: 'red',
 };
 
@@ -238,6 +259,8 @@ export const MODEL_TYPE_TO_LONG_NAME: Record<ModelType, string> = {
   qwen_vl_encoder: 'Qwen2.5-VL Encoder',
   mistral_encoder: 'Mistral Encoder',
   qwen3_vl_encoder: 'Qwen3-VL Encoder',
+  qwen3_vl_vision_tower: 'Qwen3-VL Vision Tower',
+  qwen3_5_encoder: 'Qwen3.5 Encoder',
   wan_t5_encoder: 'Wan T5 Encoder',
   gemma2_encoder: 'Gemma-2 Encoder',
   gemma4_encoder: 'Gemma-4 Encoder',
@@ -249,6 +272,7 @@ export const MODEL_TYPE_TO_LONG_NAME: Record<ModelType, string> = {
   external_image_generator: 'External Image Generator',
   pid_decoder: 'PiD Decoder',
   ltx2_duration_head: 'LTX-2 Duration Head',
+  tiny_autoencoder: 'Tiny AutoEncoder',
   unknown: 'Unknown',
 };
 
@@ -264,6 +288,7 @@ export const MODEL_BASE_TO_LONG_NAME: Record<BaseModelType, string> = {
   'sdxl-refiner': 'Stable Diffusion XL Refiner',
   flux: 'FLUX',
   flux2: 'FLUX.2',
+  flux3: 'FLUX.3',
   cogview4: 'CogView4',
   'qwen-image': 'Qwen Image',
   'z-image': 'Z-Image',
@@ -275,7 +300,9 @@ export const MODEL_BASE_TO_LONG_NAME: Record<BaseModelType, string> = {
   anima: 'Anima',
   wan: 'Wan 2.2',
   'minimax-h3': 'MiniMax H3',
+  'minimax-h3-image': 'MiniMax H3-Image',
   'ltx-2': 'LTX-2',
+  'moss-image': 'MOSS-Image',
   unknown: 'Unknown',
 };
 
@@ -291,6 +318,7 @@ export const MODEL_BASE_TO_SHORT_NAME: Record<BaseModelType, string> = {
   'sdxl-refiner': 'SDXLR',
   flux: 'FLUX',
   flux2: 'FLUX.2',
+  flux3: 'FLUX.3',
   cogview4: 'CogView4',
   'qwen-image': 'QwenImg',
   'z-image': 'Z-Image',
@@ -302,7 +330,9 @@ export const MODEL_BASE_TO_SHORT_NAME: Record<BaseModelType, string> = {
   anima: 'Anima',
   wan: 'Wan',
   'minimax-h3': 'MiniMax H3',
+  'minimax-h3-image': 'MiniMax H3-Image',
   'ltx-2': 'LTX-2',
+  'moss-image': 'MOSS-Image',
   unknown: 'Unknown',
 };
 
@@ -346,6 +376,14 @@ export const MODEL_VARIANT_TO_LONG_NAME: Record<AnyModelVariant, string> = {
   mistral3_24b: 'Mistral Small 3 (24B, FLUX.2)',
   res2k_sr4x: 'PiD 2K (4x SR)',
   res2kto4k_sr4x: 'PiD 4K (4x SR Upscale)',
+  qwen3_5_4b: 'Qwen3.5 4B (Anima-3.8B)',
+  qwen3_5_9b: 'Qwen3.5 9B (MOSS-Image)',
+  flux3_klein: 'FLUX.3 Klein',
+  flux3_klein_base: 'FLUX.3 Klein Base',
+  sd3_medium: 'SD 3 / 3.5 Medium',
+  sd3_large: 'SD 3.5 Large',
+  anima_qwen3: 'Anima',
+  anima_qwen35: 'Anima + Qwen3.5 (Anima-3.8B)',
 };
 
 export const MODEL_FORMAT_TO_LONG_NAME: Record<ModelFormat, string> = {

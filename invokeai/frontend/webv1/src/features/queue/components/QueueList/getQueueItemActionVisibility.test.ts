@@ -21,7 +21,7 @@ const buildQueueItem = (overrides: Partial<S['SessionQueueItem']> = {}): S['Sess
     completed_at: null,
     queue_id: 'default',
     user_id: 'user-1',
-    user_display_name: null,
+    user_username: null,
     user_email: null,
     field_values: null,
     retried_from_item_id: null,

@@ -16,6 +16,7 @@ import {
 import { useAppDispatch, useAppSelector } from 'app/store/storeHooks';
 import { getBasePath } from 'common/util/baseUrl';
 import { selectSessionExpired, setCredentials } from 'features/auth/store/authSlice';
+import { getApiErrorDetail } from 'features/auth/util/apiErrorDetail';
 import type { ChangeEvent, FormEvent } from 'react';
 import { memo, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -25,7 +26,7 @@ import { useGetSetupStatusQuery, useLoginMutation } from 'services/api/endpoints
 export const LoginPage = memo(() => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [email, setEmail] = useState('');
+  const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
   const [login, { isLoading, error }] = useLoginMutation();
@@ -51,12 +52,12 @@ export const LoginPage = memo(() => {
     async (e: FormEvent) => {
       e.preventDefault();
       try {
-        const result = await login({ email, password, remember_me: rememberMe }).unwrap();
+        const result = await login({ identifier, password, remember_me: rememberMe }).unwrap();
         // Map the UserDTO from API to our User type
         const user = {
           user_id: result.user.user_id,
-          email: result.user.email,
-          display_name: result.user.display_name || null,
+          email: result.user.email ?? null,
+          username: result.user.username ?? null,
           is_admin: result.user.is_admin || false,
           is_active: result.user.is_active || true,
         };
@@ -69,11 +70,11 @@ export const LoginPage = memo(() => {
         // Error is handled by RTK Query and displayed via error state
       }
     },
-    [email, password, rememberMe, login, dispatch]
+    [identifier, password, rememberMe, login, dispatch]
   );
 
-  const handleEmailChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
-    setEmail(e.target.value);
+  const handleIdentifierChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
+    setIdentifier(e.target.value);
   }, []);
 
   const handlePasswordChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
@@ -84,11 +85,7 @@ export const LoginPage = memo(() => {
     setRememberMe(e.target.checked);
   }, []);
 
-  const errorMessage = error
-    ? 'data' in error && typeof error.data === 'object' && error.data && 'detail' in error.data
-      ? String(error.data.detail)
-      : t('auth.login.loginFailed')
-    : null;
+  const errorMessage = error ? getApiErrorDetail(error, t('auth.login.loginFailed')) : null;
 
   // Show loading spinner while checking setup status or redirecting
   if (isLoadingSetup || (setupStatus && !setupStatus.multiuser_enabled)) {
@@ -124,13 +121,15 @@ export const LoginPage = memo(() => {
             )}
 
             <FormControl isRequired isInvalid={!!errorMessage}>
-              <FormLabel>{t('auth.login.email')}</FormLabel>
+              <FormLabel>{t('auth.login.identifier')}</FormLabel>
               <Input
-                type="email"
-                value={email}
-                onChange={handleEmailChange}
-                placeholder={t('auth.login.emailPlaceholder')}
-                autoComplete="email"
+                type="text"
+                value={identifier}
+                onChange={handleIdentifierChange}
+                placeholder={t('auth.login.identifier')}
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
                 autoFocus
               />
             </FormControl>

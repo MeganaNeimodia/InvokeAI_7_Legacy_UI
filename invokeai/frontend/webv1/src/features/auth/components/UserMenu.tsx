@@ -3,6 +3,7 @@ import { useAppDispatch, useAppSelector } from 'app/store/storeHooks';
 import { pauseMediaCookieRefreshForLogout } from 'features/auth/hooks/useMediaCookieRefresh';
 import { logout, selectCurrentUser } from 'features/auth/store/authSlice';
 import { logoutAfterServerConfirmation } from 'features/auth/store/logoutAfterServerConfirmation';
+import { getUserLabel } from 'features/auth/util/userLabel';
 import { toast } from 'features/toast/toast';
 import { memo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -66,11 +67,13 @@ export const UserMenu = memo(() => {
       <MenuList>
         <Flex px={3} py={2} flexDir="column" gap={1}>
           <Text fontSize="sm" fontWeight="semibold" noOfLines={1}>
-            {user.display_name || user.email}
+            {getUserLabel(user)}
           </Text>
-          <Text fontSize="xs" color="base.500" noOfLines={1}>
-            {user.email}
-          </Text>
+          {user.username && user.email && (
+            <Text fontSize="xs" color="base.500" noOfLines={1}>
+              {user.email}
+            </Text>
+          )}
           {user.is_admin && (
             <Badge colorScheme="invokeYellow" size="sm" alignSelf="flex-start" mt={1}>
               {t('auth.admin')}

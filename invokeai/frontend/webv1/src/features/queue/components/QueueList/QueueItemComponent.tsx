@@ -105,16 +105,16 @@ const QueueItemComponent = ({ index, item }: InnerItemProps) => {
   const originText = useOriginText(item.origin);
   const destinationText = useDestinationText(item.destination);
 
-  // Display user name - prefer display_name, fallback to email, then user_id
+  // Display user name - prefer username, fallback to email, then user_id
   const userText = useMemo(() => {
-    if (item.user_display_name) {
-      return item.user_display_name;
+    if (item.user_username) {
+      return item.user_username;
     }
     if (item.user_email) {
       return item.user_email;
     }
     return item.user_id || SYSTEM_USER_ID;
-  }, [item.user_display_name, item.user_email, item.user_id]);
+  }, [item.user_username, item.user_email, item.user_id]);
 
   return (
     <Flex

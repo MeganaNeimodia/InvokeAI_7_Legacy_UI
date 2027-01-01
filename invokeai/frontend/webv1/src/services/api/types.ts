@@ -127,6 +127,9 @@ export type WanT5EncoderModelConfig = Extract<InternalAnyModelConfig, { type: 'w
 type Gemma2EncoderModelConfig = Extract<InternalAnyModelConfig, { type: 'gemma2_encoder' }>;
 type Gemma4EncoderModelConfig = Extract<InternalAnyModelConfig, { type: 'gemma4_encoder' }>;
 type PiDDecoderModelConfig = Extract<InternalAnyModelConfig, { type: 'pid_decoder' }>;
+type Qwen3VLVisionTowerModelConfig = Extract<InternalAnyModelConfig, { type: 'qwen3_vl_vision_tower' }>;
+type Qwen35EncoderModelConfig = Extract<InternalAnyModelConfig, { type: 'qwen3_5_encoder' }>;
+type TinyAutoencoderModelConfig = Extract<InternalAnyModelConfig, { type: 'tiny_autoencoder' }>;
 type LTX2DurationHeadModelConfig = Extract<InternalAnyModelConfig, { type: 'ltx2_duration_head' }>;
 export type SpandrelImageToImageModelConfig = Extract<InternalAnyModelConfig, { type: 'spandrel_image_to_image' }>;
 export type CheckpointModelConfig = Extract<InternalAnyModelConfig, { type: 'main'; format: 'checkpoint' }>;
@@ -486,6 +489,18 @@ export const isLTX2DurationHeadModelConfig = (config: AnyModelConfig): config is
   return config.type === 'ltx2_duration_head';
 };
 
+export const isQwen3VLVisionTowerModelConfig = (config: AnyModelConfig): config is Qwen3VLVisionTowerModelConfig => {
+  return config.type === 'qwen3_vl_vision_tower';
+};
+
+export const isQwen35EncoderModelConfig = (config: AnyModelConfig): config is Qwen35EncoderModelConfig => {
+  return config.type === 'qwen3_5_encoder';
+};
+
+export const isTinyAutoencoderModelConfig = (config: AnyModelConfig): config is TinyAutoencoderModelConfig => {
+  return config.type === 'tiny_autoencoder';
+};
+
 export const isCLIPEmbedModelConfigOrSubmodel = (
   config: AnyModelConfig,
   excludeSubmodels?: boolean
@@ -834,7 +849,14 @@ export type ModelInstallStatus = S['InstallStatus'];
 export type Graph = S['Graph'];
 export type NonNullableGraph = SetRequired<Graph, 'nodes' | 'edges'>;
 export type Batch = S['Batch'];
-export const zWorkflowRecordOrderBy = z.enum(['name', 'created_at', 'updated_at', 'opened_at', 'is_public']);
+export const zWorkflowRecordOrderBy = z.enum([
+  'name',
+  'created_at',
+  'updated_at',
+  'opened_at',
+  'last_run_at',
+  'is_public',
+]);
 export type WorkflowRecordOrderBy = z.infer<typeof zWorkflowRecordOrderBy>;
 assert<Equals<S['WorkflowRecordOrderBy'], WorkflowRecordOrderBy>>();
 

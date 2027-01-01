@@ -65,7 +65,7 @@ vi.mock('services/events/setEventListeners', () => ({ setEventListeners: () => (
 const user = {
   user_id: 'user-1',
   email: 'user@example.com',
-  display_name: null,
+  username: null,
   is_admin: false,
   is_active: true,
 };

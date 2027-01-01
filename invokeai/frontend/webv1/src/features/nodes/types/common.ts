@@ -111,6 +111,7 @@ export const zBaseModelType = z.enum([
   'sdxl-refiner',
   'flux',
   'flux2',
+  'flux3',
   'cogview4',
   'qwen-image',
   'z-image',
@@ -122,7 +123,9 @@ export const zBaseModelType = z.enum([
   'anima',
   'wan',
   'minimax-h3',
+  'minimax-h3-image',
   'ltx-2',
+  'moss-image',
   'unknown',
 ]);
 export type BaseModelType = z.infer<typeof zBaseModelType>;
@@ -164,6 +167,8 @@ export const zModelType = z.enum([
   'qwen_vl_encoder',
   'mistral_encoder',
   'qwen3_vl_encoder',
+  'qwen3_vl_vision_tower',
+  'qwen3_5_encoder',
   'wan_t5_encoder',
   'gemma2_encoder',
   'gemma4_encoder',
@@ -174,6 +179,7 @@ export const zModelType = z.enum([
   'external_image_generator',
   'pid_decoder',
   'ltx2_duration_head',
+  'tiny_autoencoder',
   'unknown',
 ]);
 export type ModelType = z.infer<typeof zModelType>;
@@ -188,6 +194,7 @@ export const zSubModelType = z.enum([
   'tokenizer_2',
   'tokenizer_3',
   'processor',
+  'vision_encoder',
   'pe',
   'pe_tokenizer',
   'vae',
@@ -217,6 +224,11 @@ const zWanLoRAVariantType = z.enum(['a14b', '5b']);
 export const zQwen3VariantType = z.enum(['qwen3_4b', 'qwen3_8b', 'qwen3_06b']);
 /** Qwen3-VL (vision-language) encoders: Krea-2 takes the 4B, Ideogram 4 the 8B. */
 const zQwen3VLVariantType = z.enum(['qwen3_vl_4b', 'qwen3_vl_8b']);
+/** Qwen3.5 encoders: Anima-3.8B takes the 4B, MOSS-Image the 9B. */
+const zQwen35VariantType = z.enum(['qwen3_5_4b', 'qwen3_5_9b']);
+const zFlux3VariantType = z.enum(['flux3_klein', 'flux3_klein_base']);
+const zSD3VariantType = z.enum(['sd3_medium', 'sd3_large']);
+const zAnimaVariantType = z.enum(['anima_qwen3', 'anima_qwen35']);
 const zMiniMaxH3VariantType = z.enum(['fl2va', 'ref2va']);
 /** LTX-2 transformers: the guided ('dev') and the step-distilled release of one architecture. */
 export const zLTX2VariantType = z.enum(['ltx2_dev', 'ltx2_distilled']);
@@ -239,6 +251,10 @@ export const zAnyModelVariant = z.union([
   zLTX2VariantType,
   zMistralVariantType,
   zPiDDecoderVariantType,
+  zQwen35VariantType,
+  zFlux3VariantType,
+  zSD3VariantType,
+  zAnimaVariantType,
 ]);
 export type AnyModelVariant = z.infer<typeof zAnyModelVariant>;
 export const zModelFormat = z.enum([

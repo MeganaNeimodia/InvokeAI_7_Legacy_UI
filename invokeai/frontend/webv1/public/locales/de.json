@@ -1675,6 +1675,7 @@
             "title": "Einloggen in InvokeAi",
             "email": "Email",
             "emailPlaceholder": "Email",
+            "identifier": "Benutzername oder E-Mail",
             "password": "Password",
             "passwordPlaceholder": "Password",
             "rememberMe": "Eingeloggt bleiben für 7 Tage",
@@ -1686,6 +1687,8 @@
         "setup": {
             "title": "Willkommen zu InvokeAI",
             "subtitle": "Admin Account anlegen um zu starten",
+            "username": "Benutzername",
+            "usernameHelper": "Sie können sich mit Benutzername oder E-Mail anmelden. Geben Sie mindestens eines davon an.",
             "email": "Email",
             "emailPlaceholder": "admin@beispiel.de",
             "emailHelper": "Das wird dein Username sein zum einloggen",
@@ -1712,6 +1715,9 @@
         "profile": {
             "menuItem": "Mein Profile",
             "title": "Mein Profile",
+            "username": "Benutzername",
+            "usernamePlaceholder": "Benutzername",
+            "usernameHelper": "Um den Benutzernamen zu ändern, geben Sie unten Ihr aktuelles Passwort ein",
             "email": "Email",
             "emailReadOnly": "Die E-Mail-Adresse kann nicht geändert werden",
             "displayName": "Anzeige Name",
@@ -1730,6 +1736,8 @@
         "userManagement": {
             "menuItem": "Benutzerverwaltung",
             "title": "Benutzerverwaltung",
+            "username": "Benutzername",
+            "usernamePlaceholder": "Benutzername",
             "email": "Email",
             "emailPlaceholder": "user@beispiel.de",
             "displayName": "Anzeige Name",

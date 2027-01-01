@@ -102,8 +102,8 @@ export const ProtectedRoute = memo(({ children, requireAdmin = false }: PropsWit
     if (currentUser && token && !user) {
       const userObj = {
         user_id: currentUser.user_id,
-        email: currentUser.email,
-        display_name: currentUser.display_name || null,
+        email: currentUser.email ?? null,
+        username: currentUser.username ?? null,
         is_admin: currentUser.is_admin || false,
         is_active: currentUser.is_active || true,
       };

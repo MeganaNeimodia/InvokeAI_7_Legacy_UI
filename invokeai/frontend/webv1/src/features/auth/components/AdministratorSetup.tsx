@@ -16,6 +16,7 @@ import {
   VStack,
 } from '@invoke-ai/ui-library';
 import { getBasePath } from 'common/util/baseUrl';
+import { getApiErrorDetail } from 'features/auth/util/apiErrorDetail';
 import { validatePasswordField } from 'features/auth/util/passwordUtils';
 import type { ChangeEvent, FormEvent } from 'react';
 import { memo, useCallback, useEffect, useState } from 'react';
@@ -27,7 +28,7 @@ export const AdministratorSetup = memo(() => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
-  const [displayName, setDisplayName] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [setup, { isLoading, error }] = useSetupMutation();
@@ -42,13 +43,14 @@ export const AdministratorSetup = memo(() => {
 
   const strictPasswordChecking = setupStatus?.strict_password_checking ?? true;
   const passwordValidation = validatePasswordField(password, t, strictPasswordChecking, false);
+  const hasIdentifier = email.trim().length > 0 || username.trim().length > 0;
   const passwordsMatch = password === confirmPassword;
 
   const handleSubmit = useCallback(
     async (e: FormEvent) => {
       e.preventDefault();
 
-      if (!passwordValidation.isValid) {
+      if (!hasIdentifier || !passwordValidation.isValid) {
         return;
       }
 
@@ -57,7 +59,7 @@ export const AdministratorSetup = memo(() => {
       }
 
       try {
-        const result = await setup({ email, display_name: displayName, password }).unwrap();
+        const result = await setup({ email, username, password }).unwrap();
         if (result.success) {
           // Auto-login after setup - need to call login API
           // For now, just redirect to login page.
@@ -68,15 +70,15 @@ export const AdministratorSetup = memo(() => {
         // Error is handled by RTK Query and displayed via error state
       }
     },
-    [email, displayName, password, passwordValidation.isValid, passwordsMatch, setup]
+    [email, username, password, passwordValidation.isValid, passwordsMatch, hasIdentifier, setup]
   );
 
   const handleEmailChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
     setEmail(e.target.value);
   }, []);
 
-  const handleDisplayNameChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
-    setDisplayName(e.target.value);
+  const handleUsernameChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
+    setUsername(e.target.value);
   }, []);
 
   const handlePasswordChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
@@ -87,11 +89,7 @@ export const AdministratorSetup = memo(() => {
     setConfirmPassword(e.target.value);
   }, []);
 
-  const errorMessage = error
-    ? 'data' in error && typeof error.data === 'object' && error.data && 'detail' in error.data
-      ? String(error.data.detail)
-      : t('auth.setup.setupFailed')
-    : null;
+  const errorMessage = error ? getApiErrorDetail(error, t('auth.setup.setupFailed')) : null;
 
   // Show loading spinner while checking setup status or redirecting
   if (isLoadingSetup || (setupStatus && !setupStatus.multiuser_enabled)) {
@@ -123,7 +121,28 @@ export const AdministratorSetup = memo(() => {
               </Text>
             </VStack>
 
-            <FormControl isRequired>
+            <FormControl>
+              <Grid templateColumns="140px 1fr" gap={4} alignItems="start">
+                <GridItem>
+                  <FormLabel textAlign="right" pt={2} mb={0}>
+                    {t('auth.setup.username')}
+                  </FormLabel>
+                </GridItem>
+                <GridItem>
+                  <Input
+                    type="text"
+                    value={username}
+                    onChange={handleUsernameChange}
+                    autoComplete="username"
+                    autoFocus
+                    placeholder={t('auth.setup.usernamePlaceholder')}
+                  />
+                  <FormHelperText mt={1}>{t('auth.setup.usernameHelper')}</FormHelperText>
+                </GridItem>
+              </Grid>
+            </FormControl>
+
+            <FormControl>
               <Grid templateColumns="140px 1fr" gap={4} alignItems="start">
                 <GridItem>
                   <FormLabel textAlign="right" pt={2} mb={0}>
@@ -137,28 +156,7 @@ export const AdministratorSetup = memo(() => {
                     onChange={handleEmailChange}
                     placeholder={t('auth.setup.emailPlaceholder')}
                     autoComplete="email"
-                    autoFocus
                   />
-                  <FormHelperText mt={1}>{t('auth.setup.emailHelper')}</FormHelperText>
-                </GridItem>
-              </Grid>
-            </FormControl>
-
-            <FormControl isRequired>
-              <Grid templateColumns="140px 1fr" gap={4} alignItems="start">
-                <GridItem>
-                  <FormLabel textAlign="right" pt={2} mb={0}>
-                    {t('auth.setup.displayName')}
-                  </FormLabel>
-                </GridItem>
-                <GridItem>
-                  <Input
-                    type="text"
-                    value={displayName}
-                    onChange={handleDisplayNameChange}
-                    placeholder={t('auth.setup.displayNamePlaceholder')}
-                  />
-                  <FormHelperText mt={1}>{t('auth.setup.displayNameHelper')}</FormHelperText>
                 </GridItem>
               </Grid>
             </FormControl>
@@ -224,7 +222,7 @@ export const AdministratorSetup = memo(() => {
               colorScheme="invokeBlue"
               size="lg"
               w="full"
-              isDisabled={!passwordValidation.isValid || !passwordsMatch}
+              isDisabled={!hasIdentifier || !passwordValidation.isValid || !passwordsMatch}
             >
               {t('auth.setup.createAccount')}
             </Button>

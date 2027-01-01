@@ -21,6 +21,7 @@ import {
 } from '@invoke-ai/ui-library';
 import { useAppDispatch, useAppSelector } from 'app/store/storeHooks';
 import { currentUserUpdated, selectCurrentUser } from 'features/auth/store/authSlice';
+import { getApiErrorDetail } from 'features/auth/util/apiErrorDetail';
 import { validatePasswordField } from 'features/auth/util/passwordUtils';
 import type { ChangeEvent, FormEvent } from 'react';
 import { memo, useCallback, useState } from 'react';
@@ -41,7 +42,7 @@ export const UserProfile = memo(() => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
 
-  const [displayName, setDisplayName] = useState(currentUser?.display_name ?? '');
+  const [username, setUsername] = useState(currentUser?.username ?? '');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -57,10 +58,15 @@ export const UserProfile = memo(() => {
   const strictPasswordChecking = setupStatus?.strict_password_checking ?? true;
   const newPasswordValidation = validatePasswordField(newPassword, t, strictPasswordChecking, true);
 
-  const isPasswordChangeAttempted = newPassword.length > 0 || currentPassword.length > 0;
+  const isUsernameChanged = username.trim() !== (currentUser?.username ?? '');
+  const hasIdentifier = username.trim().length > 0 || !!currentUser?.email;
+  const isPasswordChangeAttempted = newPassword.length > 0 || confirmPassword.length > 0;
+  const isCurrentPasswordRequired = isPasswordChangeAttempted || isUsernameChanged;
   const passwordsMatch = newPassword.length > 0 && newPassword === confirmPassword;
-  const isPasswordChangeValid =
-    !isPasswordChangeAttempted || (currentPassword.length > 0 && newPasswordValidation.isValid && passwordsMatch);
+  const isFormValid =
+    hasIdentifier &&
+    (!isCurrentPasswordRequired || currentPassword.length > 0) &&
+    (!isPasswordChangeAttempted || (newPasswordValidation.isValid && passwordsMatch));
 
   const handleCancel = useCallback(() => {
     navigate(-1);
@@ -90,8 +96,8 @@ export const UserProfile = memo(() => {
     setShowConfirmPassword((v) => !v);
   }, []);
 
-  const handleDisplayNameChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
-    setDisplayName(e.target.value);
+  const handleUsernameChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
+    setUsername(e.target.value);
   }, []);
 
   const handleCurrentPasswordChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
@@ -111,26 +117,29 @@ export const UserProfile = memo(() => {
       e.preventDefault();
       setErrorMessage(null);
 
-      if (!isPasswordChangeValid) {
+      if (!isFormValid) {
         return;
       }
 
       try {
-        const updatePayload: Parameters<typeof updateCurrentUser>[0] = {
-          display_name: displayName || null,
-        };
-        if (newPassword) {
+        const updatePayload: Parameters<typeof updateCurrentUser>[0] = {};
+        if (isCurrentPasswordRequired) {
           updatePayload.current_password = currentPassword;
+        }
+        if (isUsernameChanged) {
+          updatePayload.username = username.trim() || null;
+        }
+        if (newPassword) {
           updatePayload.new_password = newPassword;
         }
         const updatedUser = await updateCurrentUser(updatePayload).unwrap();
 
-        // Refresh the stored user info so the header reflects the new display name
+        // Refresh the stored user info so the header reflects the new username
         dispatch(
           currentUserUpdated({
             user_id: updatedUser.user_id,
-            email: updatedUser.email,
-            display_name: updatedUser.display_name ?? null,
+            email: updatedUser.email ?? null,
+            username: updatedUser.username ?? null,
             is_admin: updatedUser.is_admin ?? false,
             is_active: updatedUser.is_active ?? true,
           })
@@ -139,14 +148,21 @@ export const UserProfile = memo(() => {
         // Navigate back after successful save
         navigate(-1);
       } catch (err) {
-        const detail =
-          err && typeof err === 'object' && 'data' in err && typeof (err as { data: unknown }).data === 'object'
-            ? ((err as { data: { detail?: string } }).data?.detail ?? t('auth.profile.saveFailed'))
-            : t('auth.profile.saveFailed');
-        setErrorMessage(detail);
+        setErrorMessage(getApiErrorDetail(err, t('auth.profile.saveFailed')));
       }
     },
-    [displayName, currentPassword, newPassword, isPasswordChangeValid, updateCurrentUser, dispatch, navigate, t]
+    [
+      username,
+      isUsernameChanged,
+      isCurrentPasswordRequired,
+      currentPassword,
+      newPassword,
+      isFormValid,
+      updateCurrentUser,
+      dispatch,
+      navigate,
+      t,
+    ]
   );
 
   if (!currentUser) {
@@ -168,19 +184,21 @@ export const UserProfile = memo(() => {
           {/* Email (read-only) */}
           <FormControl>
             <FormLabel>{t('auth.profile.email')}</FormLabel>
-            <Input type="email" value={currentUser.email} isReadOnly opacity={0.6} />
+            <Input type="email" value={currentUser.email ?? ''} isReadOnly opacity={0.6} />
             <FormHelperText>{t('auth.profile.emailReadOnly')}</FormHelperText>
           </FormControl>
 
-          {/* Display name */}
+          {/* Username */}
           <FormControl>
-            <FormLabel>{t('auth.profile.displayName')}</FormLabel>
+            <FormLabel>{t('auth.profile.username')}</FormLabel>
             <Input
               type="text"
-              value={displayName}
-              onChange={handleDisplayNameChange}
-              placeholder={t('auth.profile.displayNamePlaceholder')}
+              value={username}
+              onChange={handleUsernameChange}
+              placeholder={t('auth.profile.usernamePlaceholder')}
+              autoComplete="username"
             />
+            <FormHelperText>{t('auth.profile.usernameHelper')}</FormHelperText>
           </FormControl>
 
           <Box borderTop="1px solid" borderColor="base.600" pt={4}>
@@ -189,7 +207,7 @@ export const UserProfile = memo(() => {
             </Text>
 
             {/* Current password */}
-            <FormControl mb={4} isRequired={newPassword.length > 0}>
+            <FormControl mb={4} isRequired={isCurrentPasswordRequired}>
               <Grid templateColumns={PASSWORD_GRID_COLUMNS} gap={4} alignItems="start">
                 <GridItem>
                   <FormLabel textAlign="right" mb={0} pt={2}>
@@ -365,7 +383,7 @@ export const UserProfile = memo(() => {
             <Button variant="ghost" onClick={handleCancel}>
               {t('common.cancel')}
             </Button>
-            <Button type="submit" colorScheme="invokeBlue" isLoading={isLoading} isDisabled={!isPasswordChangeValid}>
+            <Button type="submit" colorScheme="invokeBlue" isLoading={isLoading} isDisabled={!isFormValid}>
               {t('common.save')}
             </Button>
           </Flex>
