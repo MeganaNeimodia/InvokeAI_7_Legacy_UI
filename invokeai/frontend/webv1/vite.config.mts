@@ -54,6 +54,7 @@ export default defineConfig(({ mode }) => {
       typecheck: {
         enabled: true,
         ignoreSourceErrors: true,
+        tsconfig: './tsconfig.vitest.json',
       },
       coverage: {
         provider: 'v8',

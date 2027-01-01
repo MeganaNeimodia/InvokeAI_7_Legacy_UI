@@ -1,0 +1,5 @@
+{
+  // Vitest's type tests. `pnpm lint:tsc` checks the rest; loading all of it here runs Node out of memory.
+  "extends": "./tsconfig.json",
+  "include": ["src/**/*.test-d.ts", "src/**/*.d.ts"]
+}
