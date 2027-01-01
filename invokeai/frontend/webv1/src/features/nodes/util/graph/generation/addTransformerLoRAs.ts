@@ -12,6 +12,12 @@ type AddTransformerLoRAsArg = { state: RootState; g: Graph } & (
       denoise: Invocation<'flux3_denoise'>;
     }
   | {
+      base: 'moss-image';
+      loaderType: 'moss_image_lora_collection_loader';
+      modelLoader: Invocation<'moss_image_model_loader'>;
+      denoise: Invocation<'moss_image_denoise'>;
+    }
+  | {
       base: 'qwen-image-2-1';
       loaderType: 'qwen_image_2_1_lora_collection_loader';
       modelLoader: Invocation<'qwen_image_2_1_model_loader'>;

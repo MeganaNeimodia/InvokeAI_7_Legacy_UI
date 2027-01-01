@@ -12,6 +12,7 @@ const BASES_WITHOUT_STANDARD_SCHEDULER = new Set<BaseModelType>([
   'anima',
   'krea-2',
   'flux3',
+  'moss-image',
   'qwen-image-2-1',
   'wan',
   'ideogram-4',

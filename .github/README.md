@@ -42,15 +42,19 @@ The 7.x backend reads all 40 blocks of Anima 2.9B, where 6.14 assumed 28 and pro
 | :---: | :---: |
 | <img src="readme/legacy-ui/anima29.jpg" alt="Illustration of a traveler in a yellow raincoat below a red lighthouse" width="380"> | <img src="readme/legacy-ui/anima38.jpg" alt="Flat illustration of a red lighthouse and a traveler on a green cliff" width="380"> |
 
-## FLUX.3 and Qwen-Image-2.1
+## FLUX.3, Qwen-Image-2.1 and MOSS-Image
 
-Both make images from text, on the Generate tab and on the canvas, and accept LoRAs. Pick the model, and the matching VAE and text encoder are filled in if they are installed. This is the same prompt as above:
+All three make images from text, on the Generate tab and on the canvas, and accept LoRAs. Pick the model, and the matching VAE and text encoder are filled in if they are installed. This is the same prompt as above:
 
 | FLUX.3 Klein, 16 steps | Qwen-Image-2.1 Turbo, 8 steps |
 | :---: | :---: |
 | <img src="readme/legacy-ui/flux3.jpg" alt="Illustration of a traveler in a yellow raincoat on a stone path to a red lighthouse" width="380"> | <img src="readme/legacy-ui/qwen21.jpg" alt="Illustration of a traveler with a backpack on a green cliff, looking at a red lighthouse" width="380"> |
+| **MOSS-Image SFT, 50 steps** | **MOSS-Image SFT, JSON layout, 20 steps** |
+| <img src="readme/legacy-ui/moss.jpg" alt="Illustration of a traveler with a hat and backpack on a path to a distant red lighthouse" width="380"> | <img src="readme/legacy-ui/moss-layout.jpg" alt="Travel poster with the title LEGACY COAST above a red lighthouse on a cliff" width="380"> |
 
-Image-to-image, inpainting, reference images and regional guidance [still need the new interface](#what-still-needs-the-new-interface) for these two.
+MOSS-Image also reads a layout: paste JSON as the prompt to say which text and objects go where. Text follows its box closely, objects more loosely.
+
+Image-to-image, inpainting, reference images and regional guidance [still need the new interface](#what-still-needs-the-new-interface) for these three.
 
 ## More changes
 
@@ -85,18 +89,20 @@ One 1024 × 1024 image on a Ryzen AI Max+ 388 with Radeon 8060S and 32 GB of gra
 | Krea-2 Turbo with depth control | 8 | 1:38 |
 | Anima 2.9B | 30 | 2:00 |
 | Anima 3.8B | 30 | ~2:10 |
+| MOSS-Image SFT, already loaded | 20 | 2:32 |
 | Qwen Image 2512, inpainting | 20 | ~4:45 |
 | Qwen Image 2512, InstantX | 20 | ~5:00 |
 | Qwen Image 2512, ControlNet Union | 20 | ~5:05 |
+| MOSS-Image SFT | 50 | 6:57 |
 | FLUX.2 [dev] with depth control | 20 | ~8:20 |
 
-Single runs on mains power. Times marked ~ are estimates: those tests ran on battery, and the times are reduced by about 40%. Two of them were repeated on mains power and took 25% and 37% less. Unless noted, times include loading whatever was not in memory yet. FLUX.2, Qwen Image 2512 and Krea-2 used Q4_K_M files, FLUX.3 a Q8_0 file and Qwen-Image-2.1 an int8 file.
+Single runs on mains power. Times marked ~ are estimates: those tests ran on battery, and the times are reduced by about 40%. Two of them were repeated on mains power and took 25% and 37% less. Unless noted, times include loading whatever was not in memory yet. FLUX.2, Qwen Image 2512 and Krea-2 used Q4_K_M files, FLUX.3 a Q8_0 file, and Qwen-Image-2.1 and MOSS-Image int8 files.
 
-Not tested on a GPU yet: vector layers, LoRAs with FLUX.3 and Qwen-Image-2.1, outpainting with the new controls, and inpainting with the FLUX.2 or Krea-2 controls.
+Not tested on a GPU yet: vector layers, LoRAs with FLUX.3, Qwen-Image-2.1 and MOSS-Image, outpainting with the new controls, and inpainting with the FLUX.2 or Krea-2 controls.
 
 ## What still needs the new interface
 
-The old interface lists these models but can't generate with them: **MOSS-Image, MiniMax H3-Image and LTX-2**. **FLUX.3 and Qwen-Image-2.1** make images from text, but image-to-image, inpainting, reference images and regional guidance aren't available for them. Start with `--web-new` for all of this.
+The old interface lists these models but can't generate with them: **MiniMax H3-Image and LTX-2**. **FLUX.3, Qwen-Image-2.1 and MOSS-Image** make images from text, but image-to-image, inpainting, reference images and regional guidance aren't available for them. Start with `--web-new` for all of this.
 
 ## Install
 

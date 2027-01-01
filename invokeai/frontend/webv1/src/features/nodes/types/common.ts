@@ -137,6 +137,7 @@ export const zMainModelBase = z.enum([
   'flux',
   'flux2',
   'flux3',
+  'moss-image',
   'cogview4',
   'qwen-image',
   'z-image',

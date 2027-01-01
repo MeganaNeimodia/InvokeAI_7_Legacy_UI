@@ -37,12 +37,12 @@ import {
   isPiDDecoderModelConfig,
   isQwen3EncoderModelConfig,
   isQwen3VL4bEncoderModelConfig,
-  isQwen3VLEncoderModelConfig,
   isQwenImageDiffusersMainModelConfig,
   isQwenImageVAEModelConfig,
   isQwenVLEncoderModelConfig,
   isRefinerMainModelModelConfig,
   isSpandrelImageToImageModelConfig,
+  isStandaloneTextEncoderModelConfig,
   isT5EncoderModelConfigOrSubmodel,
   isTextLLMModelConfig,
   isTIModelConfig,
@@ -133,7 +133,7 @@ export const useQwenImageVAEModels = () => buildModelsHook(isQwenImageVAEModelCo
 export const useQwenVLEncoderModels = () => buildModelsHook(isQwenVLEncoderModelConfig)();
 export const useQwen3EncoderModels = () => buildModelsHook(isQwen3EncoderModelConfig)();
 export const useZImageQwen3EncoderModels = () => buildModelsHook(isZImageQwen3EncoderModelConfig)();
-export const useQwen3VLEncoderModels = () => buildModelsHook(isQwen3VLEncoderModelConfig)();
+export const useStandaloneTextEncoderModels = () => buildModelsHook(isStandaloneTextEncoderModelConfig)();
 export const useQwen3VL4bEncoderModels = () => buildModelsHook(isQwen3VL4bEncoderModelConfig)();
 export const useWanDiffusersModels = () => buildModelsHook(isWanDiffusersMainModelConfig)();
 export const useWanSingleFileLowNoiseModels = () => buildModelsHook(isWanLowNoisePartnerOption)();

@@ -60,6 +60,10 @@ describe('getGridSize', () => {
     expect(getGridSize('flux3')).toBe(16);
   });
 
+  it('returns 16 for moss-image', () => {
+    expect(getGridSize('moss-image')).toBe(16);
+  });
+
   it('returns 32 for qwen-image-2-1', () => {
     expect(getGridSize('qwen-image-2-1')).toBe(32);
   });

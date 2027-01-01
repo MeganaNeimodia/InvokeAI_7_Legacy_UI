@@ -1,11 +1,16 @@
 import { useAppSelector } from 'app/store/storeHooks';
 import { selectNegativePromptWithFallback, selectPositivePrompt } from 'features/controlLayers/store/paramsSlice';
+import { isJsonPrompt } from 'features/dynamicPrompts/util/isJsonPrompt';
 import { selectStylePresetActivePresetId } from 'features/stylePresets/store/stylePresetSlice';
 import { useListStylePresetsQuery } from 'services/api/endpoints/stylePresets';
 
 export const PRESET_PLACEHOLDER = '{prompt}';
 
 export const buildPresetModifiedPrompt = (presetPrompt: string, currentPrompt: string) => {
+  if (isJsonPrompt(currentPrompt)) {
+    // Text around the JSON would stop it parsing
+    return currentPrompt;
+  }
   return presetPrompt.includes(PRESET_PLACEHOLDER)
     ? presetPrompt.replace(PRESET_PLACEHOLDER, currentPrompt)
     : `${currentPrompt} ${presetPrompt}`;

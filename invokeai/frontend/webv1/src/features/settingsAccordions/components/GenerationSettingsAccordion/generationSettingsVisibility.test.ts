@@ -22,6 +22,7 @@ describe('shouldShowStandardScheduler', () => {
     'anima',
     'krea-2',
     'flux3',
+    'moss-image',
     'qwen-image-2-1',
     'ideogram-4',
   ] as const)('hides the standard scheduler for %s', (base) => {

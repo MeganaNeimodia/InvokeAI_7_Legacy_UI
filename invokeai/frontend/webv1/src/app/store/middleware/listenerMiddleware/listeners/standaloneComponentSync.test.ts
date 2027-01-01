@@ -1,5 +1,5 @@
 import {
-  standaloneQwen3VLEncoderModelSelected,
+  standaloneTextEncoderModelSelected,
   standaloneVaeModelSelected,
 } from 'features/controlLayers/store/paramsSlice';
 import type { BaseModelType, ModelIdentifierField } from 'features/nodes/types/common';
@@ -17,7 +17,18 @@ const qwenImageVae = config('qwen-image-vae', 'vae', 'qwen-image');
 const qwenImage21Vae = config('qwen-image-21-vae', 'vae', 'qwen-image-2-1');
 const encoder4b = config('encoder-4b', 'qwen3_vl_encoder', 'any', { variant: 'qwen3_vl_4b' });
 const encoder8b = config('encoder-8b', 'qwen3_vl_encoder', 'any', { variant: 'qwen3_vl_8b' });
-const installed = [encoder8b, encoder4b, qwenImageVae, flux2Vae, secondFlux2Vae, qwenImage21Vae];
+const qwen35Encoder4b = config('qwen35-4b', 'qwen3_5_encoder', 'any', { variant: 'qwen3_5_4b' });
+const qwen35Encoder9b = config('qwen35-9b', 'qwen3_5_encoder', 'any', { variant: 'qwen3_5_9b' });
+const installed = [
+  qwen35Encoder4b,
+  qwen35Encoder9b,
+  encoder8b,
+  encoder4b,
+  qwenImageVae,
+  flux2Vae,
+  secondFlux2Vae,
+  qwenImage21Vae,
+];
 
 const sync = (arg: {
   base: BaseModelType;
@@ -33,12 +44,12 @@ const sync = (arg: {
     format: arg.format,
     isModelChange: arg.isModelChange ?? true,
     models: arg.models ?? installed,
-    params: { standaloneVaeModel: arg.vae ?? null, standaloneQwen3VLEncoderModel: arg.encoder ?? null },
+    params: { standaloneVaeModel: arg.vae ?? null, standaloneTextEncoderModel: arg.encoder ?? null },
     dispatch,
   });
   const payloadOf = (type: string) => dispatch.mock.calls.map(([action]) => action).find((a) => a.type === type);
   const vae = payloadOf(standaloneVaeModelSelected.type);
-  const encoder = payloadOf(standaloneQwen3VLEncoderModelSelected.type);
+  const encoder = payloadOf(standaloneTextEncoderModelSelected.type);
   // undefined: untouched, null: cleared
   return {
     vae: vae ? (vae.payload?.key ?? null) : undefined,
@@ -49,6 +60,7 @@ const sync = (arg: {
 describe('syncStandaloneComponents', () => {
   it.each([
     { base: 'flux3', vae: 'flux2-vae', encoder: 'encoder-4b' },
+    { base: 'moss-image', vae: 'flux2-vae', encoder: 'qwen35-9b' },
     { base: 'qwen-image-2-1', vae: 'qwen-image-21-vae', encoder: 'encoder-8b' },
   ] as const)('fills empty slots with components $base accepts', ({ base, vae, encoder }) => {
     expect(sync({ base, format: 'gguf_quantized' })).toEqual({ vae, encoder });

@@ -516,6 +516,18 @@ export const isAnimaQwen35EncoderModelConfig = (config: AnyModelConfig): config 
   return config.type === 'qwen3_5_encoder' && config.variant === 'qwen3_5_4b';
 };
 
+/** MOSS-Image was trained on the 9B encoder's hidden state, which is wider than the 4B's. */
+export const isQwen35_9bEncoderModelConfig = (config: AnyModelConfig): config is Qwen35EncoderModelConfig => {
+  return config.type === 'qwen3_5_encoder' && config.variant === 'qwen3_5_9b';
+};
+
+/** Encoder types of the bases in `getStandaloneComponentFilters`. */
+export const isStandaloneTextEncoderModelConfig = (
+  config: AnyModelConfig
+): config is Qwen3VLEncoderModelConfig | Qwen35EncoderModelConfig => {
+  return isQwen3VLEncoderModelConfig(config) || isQwen35EncoderModelConfig(config);
+};
+
 /** Whether an Anima main model needs the Qwen3.5 encoder on top of the Qwen3 one. */
 export const isAnimaQwen35MainModelConfig = (config: AnyModelConfig): boolean => {
   return config.type === 'main' && config.base === 'anima' && config.variant === 'anima_qwen35';

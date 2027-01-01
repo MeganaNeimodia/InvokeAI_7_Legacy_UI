@@ -328,12 +328,12 @@ const slice = createSlice({
       }
       state.standaloneVaeModel = result.data;
     },
-    standaloneQwen3VLEncoderModelSelected: (state, action: PayloadAction<ModelIdentifierField | null>) => {
-      const result = zParamsState.shape.standaloneQwen3VLEncoderModel.safeParse(action.payload);
+    standaloneTextEncoderModelSelected: (state, action: PayloadAction<ModelIdentifierField | null>) => {
+      const result = zParamsState.shape.standaloneTextEncoderModel.safeParse(action.payload);
       if (!result.success) {
         return;
       }
-      state.standaloneQwen3VLEncoderModel = result.data;
+      state.standaloneTextEncoderModel = result.data;
     },
     krea2Qwen3VlEncoderModelSelected: (
       state,
@@ -874,7 +874,7 @@ const resetState = (state: ParamsState): ParamsState => {
   newState.krea2VaeModel = oldState.krea2VaeModel;
   newState.krea2Qwen3VlEncoderModel = oldState.krea2Qwen3VlEncoderModel;
   newState.standaloneVaeModel = oldState.standaloneVaeModel;
-  newState.standaloneQwen3VLEncoderModel = oldState.standaloneQwen3VLEncoderModel;
+  newState.standaloneTextEncoderModel = oldState.standaloneTextEncoderModel;
   newState.animaVaeModel = oldState.animaVaeModel;
   newState.animaQwen3EncoderModel = oldState.animaQwen3EncoderModel;
   newState.animaQwen35EncoderModel = oldState.animaQwen35EncoderModel;
@@ -965,7 +965,7 @@ export const {
   krea2VaeModelSelected,
   krea2Qwen3VlEncoderModelSelected,
   standaloneVaeModelSelected,
-  standaloneQwen3VLEncoderModelSelected,
+  standaloneTextEncoderModelSelected,
   kleinQwen3EncoderModelSelected,
   flux2DevMistralEncoderModelSelected,
   pidModeChanged,
@@ -1328,9 +1328,7 @@ export const selectZImageVaeModel = createParamsSelector((params) => params.zIma
 export const selectZImageQwen3EncoderModel = createParamsSelector((params) => params.zImageQwen3EncoderModel);
 export const selectZImageQwen3SourceModel = createParamsSelector((params) => params.zImageQwen3SourceModel);
 export const selectStandaloneVaeModel = createParamsSelector((params) => params.standaloneVaeModel);
-export const selectStandaloneQwen3VLEncoderModel = createParamsSelector(
-  (params) => params.standaloneQwen3VLEncoderModel
-);
+export const selectStandaloneTextEncoderModel = createParamsSelector((params) => params.standaloneTextEncoderModel);
 export const selectKrea2VaeModel = createParamsSelector((params) => params.krea2VaeModel);
 export const selectKrea2Qwen3VlEncoderModel = createParamsSelector((params) => params.krea2Qwen3VlEncoderModel);
 export const selectAnimaVaeModel = createParamsSelector((params) => params.animaVaeModel);

@@ -3,17 +3,17 @@ import { useAppDispatch, useAppSelector } from 'app/store/storeHooks';
 import { useModelCombobox } from 'common/hooks/useModelCombobox';
 import {
   selectBase,
-  selectStandaloneQwen3VLEncoderModel,
+  selectStandaloneTextEncoderModel,
   selectStandaloneVaeModel,
-  standaloneQwen3VLEncoderModelSelected,
+  standaloneTextEncoderModelSelected,
   standaloneVaeModelSelected,
 } from 'features/controlLayers/store/paramsSlice';
 import { zModelIdentifierField } from 'features/nodes/types/common';
 import { getStandaloneComponentFilters } from 'features/parameters/util/standaloneComponents';
 import { memo, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQwen3VLEncoderModels, useVAEModels } from 'services/api/hooks/modelsByType';
-import type { Qwen3VLEncoderModelConfig, VAEModelConfig } from 'services/api/types';
+import { useStandaloneTextEncoderModels, useVAEModels } from 'services/api/hooks/modelsByType';
+import type { Qwen3VLEncoderModelConfig, Qwen35EncoderModelConfig, VAEModelConfig } from 'services/api/types';
 
 const ParamStandaloneVaeModelSelect = memo(() => {
   const dispatch = useAppDispatch();
@@ -53,17 +53,17 @@ const ParamStandaloneVaeModelSelect = memo(() => {
 });
 ParamStandaloneVaeModelSelect.displayName = 'ParamStandaloneVaeModelSelect';
 
-const ParamStandaloneQwen3VLEncoderModelSelect = memo(() => {
+const ParamStandaloneTextEncoderModelSelect = memo(() => {
   const dispatch = useAppDispatch();
   const { t } = useTranslation();
   const filters = getStandaloneComponentFilters(useAppSelector(selectBase));
-  const selectedModel = useAppSelector(selectStandaloneQwen3VLEncoderModel);
-  const [allConfigs, { isLoading }] = useQwen3VLEncoderModels();
+  const selectedModel = useAppSelector(selectStandaloneTextEncoderModel);
+  const [allConfigs, { isLoading }] = useStandaloneTextEncoderModels();
   const modelConfigs = useMemo(() => (filters ? allConfigs.filter(filters.isEncoder) : []), [allConfigs, filters]);
 
   const _onChange = useCallback(
-    (model: Qwen3VLEncoderModelConfig | null) => {
-      dispatch(standaloneQwen3VLEncoderModelSelected(model ? zModelIdentifierField.parse(model) : null));
+    (model: Qwen3VLEncoderModelConfig | Qwen35EncoderModelConfig | null) => {
+      dispatch(standaloneTextEncoderModelSelected(model ? zModelIdentifierField.parse(model) : null));
     },
     [dispatch]
   );
@@ -77,7 +77,7 @@ const ParamStandaloneQwen3VLEncoderModelSelect = memo(() => {
 
   return (
     <FormControl minW={0} flexGrow={1} gap={2}>
-      <FormLabel m={0}>{t('modelManager.standaloneQwen3VLEncoder')}</FormLabel>
+      <FormLabel m={0}>{filters?.encoderName}</FormLabel>
       <Combobox
         value={value}
         options={options}
@@ -89,13 +89,13 @@ const ParamStandaloneQwen3VLEncoderModelSelect = memo(() => {
     </FormControl>
   );
 });
-ParamStandaloneQwen3VLEncoderModelSelect.displayName = 'ParamStandaloneQwen3VLEncoderModelSelect';
+ParamStandaloneTextEncoderModelSelect.displayName = 'ParamStandaloneTextEncoderModelSelect';
 
-/** VAE and Qwen3-VL encoder picks for FLUX.3 and Qwen-Image-2.1. Optional with a Diffusers main, required otherwise. */
+/** VAE and text encoder picks for FLUX.3, MOSS-Image and Qwen-Image-2.1. Optional with a Diffusers main, required otherwise. */
 const ParamStandaloneComponentSelects = () => (
   <>
     <ParamStandaloneVaeModelSelect />
-    <ParamStandaloneQwen3VLEncoderModelSelect />
+    <ParamStandaloneTextEncoderModelSelect />
   </>
 );
 

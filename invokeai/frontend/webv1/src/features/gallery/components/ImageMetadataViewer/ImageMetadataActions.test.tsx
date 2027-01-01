@@ -17,7 +17,7 @@ describe('IMAGE_METADATA_ACTION_HANDLERS', () => {
       ImageMetadataHandlers.Krea2VAEModel,
       ImageMetadataHandlers.Krea2Qwen3VlEncoderModel,
       ImageMetadataHandlers.StandaloneVAEModel,
-      ImageMetadataHandlers.StandaloneQwen3VLEncoderModel,
+      ImageMetadataHandlers.StandaloneTextEncoderModel,
       ImageMetadataHandlers.Krea2SeedVarianceEnabled,
       ImageMetadataHandlers.Krea2SeedVarianceStrength,
       ImageMetadataHandlers.Krea2SeedVarianceRandomizePercent,

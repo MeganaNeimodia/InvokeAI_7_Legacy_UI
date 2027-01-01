@@ -33,12 +33,12 @@ export const buildQwenImage21Graph = async (arg: GraphBuilderArg): Promise<Graph
   assert(model, 'No model selected');
   assert(model.base === 'qwen-image-2-1', 'Selected model is not a Qwen-Image-2.1 model');
 
-  const { cfgScale: cfg_scale, steps, standaloneVaeModel, standaloneQwen3VLEncoderModel } = selectParamsSlice(state);
+  const { cfgScale: cfg_scale, steps, standaloneVaeModel, standaloneTextEncoderModel } = selectParamsSlice(state);
 
   // Only a Diffusers model bundles its VAE and encoder. (Also enforced in readiness.)
   if (model.format !== 'diffusers') {
     assert(standaloneVaeModel, 'Non-Diffusers Qwen-Image-2.1 models require a VAE');
-    assert(standaloneQwen3VLEncoderModel, 'Non-Diffusers Qwen-Image-2.1 models require a Qwen3-VL encoder');
+    assert(standaloneTextEncoderModel, 'Non-Diffusers Qwen-Image-2.1 models require a Qwen3-VL encoder');
   }
 
   const prompts = selectPresetModifiedPrompts(state);
@@ -51,7 +51,7 @@ export const buildQwenImage21Graph = async (arg: GraphBuilderArg): Promise<Graph
     id: getPrefixedId('qwen_image_2_1_model_loader'),
     model,
     vae_model: standaloneVaeModel ?? undefined,
-    qwen3_vl_encoder_model: standaloneQwen3VLEncoderModel ?? undefined,
+    qwen3_vl_encoder_model: standaloneTextEncoderModel ?? undefined,
   });
   const positivePrompt = g.addNode({ type: 'string', id: getPrefixedId('positive_prompt') });
   const posCond = g.addNode({ type: 'qwen_image_2_1_text_encoder', id: getPrefixedId('pos_prompt') });
@@ -96,7 +96,7 @@ export const buildQwenImage21Graph = async (arg: GraphBuilderArg): Promise<Graph
     model: Graph.getModelMetadataField(modelConfig),
     steps,
     vae: standaloneVaeModel ?? undefined,
-    qwen3_vl_encoder: standaloneQwen3VLEncoderModel ?? undefined,
+    qwen3_vl_encoder: standaloneTextEncoderModel ?? undefined,
   });
   g.addEdgeToMetadata(seed, 'value', 'seed');
   g.addEdgeToMetadata(positivePrompt, 'value', 'positive_prompt');

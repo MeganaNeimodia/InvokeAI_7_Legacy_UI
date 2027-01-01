@@ -1209,7 +1209,7 @@ describe('unresolved wildcards', () => {
 });
 
 describe('readiness checks – FLUX.3 and Qwen-Image-2.1', () => {
-  const picks = { standaloneVaeModel: { key: 'vae' }, standaloneQwen3VLEncoderModel: { key: 'encoder' } };
+  const picks = { standaloneVaeModel: { key: 'vae' }, standaloneTextEncoderModel: { key: 'encoder' } };
   const mainModel = (base: string, over = {}) =>
     ({
       key: 'main',
@@ -1234,18 +1234,21 @@ describe('readiness checks – FLUX.3 and Qwen-Image-2.1', () => {
     } as never).map(({ content }) => content);
   };
 
-  it.each(['flux3', 'qwen-image-2-1'])('requires a VAE and an encoder for a non-Diffusers %s model', (base) => {
-    const missing = [
-      'parameters.invoke.noStandaloneVaeModelSelected',
-      'parameters.invoke.noStandaloneQwen3VLEncoderModelSelected',
-    ];
-    const size = { width: 1024, height: 1024 };
-    expect(generateReasons(mainModel(base), {})).toEqual(expect.arrayContaining(missing));
-    expect(canvasReasons(mainModel(base), {}, size)).toEqual(expect.arrayContaining(missing));
-    expect(generateReasons(mainModel(base), picks)).toEqual([]);
-    expect(canvasReasons(mainModel(base), picks, size)).toEqual([]);
-    expect(generateReasons(mainModel(base, { format: 'diffusers' }), {})).toEqual([]);
-  });
+  it.each(['flux3', 'moss-image', 'qwen-image-2-1'])(
+    'requires a VAE and an encoder for a non-Diffusers %s model',
+    (base) => {
+      const missing = [
+        'parameters.invoke.noStandaloneVaeModelSelected',
+        'parameters.invoke.noStandaloneTextEncoderModelSelected',
+      ];
+      const size = { width: 1024, height: 1024 };
+      expect(generateReasons(mainModel(base), {})).toEqual(expect.arrayContaining(missing));
+      expect(canvasReasons(mainModel(base), {}, size)).toEqual(expect.arrayContaining(missing));
+      expect(generateReasons(mainModel(base), picks)).toEqual([]);
+      expect(canvasReasons(mainModel(base), picks, size)).toEqual([]);
+      expect(generateReasons(mainModel(base, { format: 'diffusers' }), {})).toEqual([]);
+    }
+  );
 
   it('blocks CFG on the distilled FLUX.3 Klein only', () => {
     const reason = 'parameters.invoke.flux3KleinNoCfg';

@@ -1,6 +1,6 @@
 import type { AppDispatch } from 'app/store/store';
 import {
-  standaloneQwen3VLEncoderModelSelected,
+  standaloneTextEncoderModelSelected,
   standaloneVaeModelSelected,
 } from 'features/controlLayers/store/paramsSlice';
 import type { ParamsState } from 'features/controlLayers/store/types';
@@ -16,7 +16,7 @@ type SyncStandaloneComponentsArg = {
   /** True when the user picks another main model, false when the model list refreshes under the same one. */
   isModelChange: boolean;
   models: AnyModelConfig[];
-  params: Pick<ParamsState, 'standaloneVaeModel' | 'standaloneQwen3VLEncoderModel'>;
+  params: Pick<ParamsState, 'standaloneVaeModel' | 'standaloneTextEncoderModel'>;
   dispatch: AppDispatch;
 };
 
@@ -35,10 +35,10 @@ const resolve = (
   return fallback ? zModelIdentifierField.parse(fallback) : null;
 };
 
-/** Keeps the standalone VAE and Qwen3-VL encoder picks valid for the selected main model. */
+/** Keeps the standalone VAE and text encoder picks valid for the selected main model. */
 export const syncStandaloneComponents = (arg: SyncStandaloneComponentsArg): void => {
   const { base, format, isModelChange, models, params, dispatch } = arg;
-  const { standaloneVaeModel, standaloneQwen3VLEncoderModel } = params;
+  const { standaloneVaeModel, standaloneTextEncoderModel } = params;
   const filters = getStandaloneComponentFilters(base);
 
   if (filters && !format) {
@@ -49,7 +49,7 @@ export const syncStandaloneComponents = (arg: SyncStandaloneComponentsArg): void
   const isBundled = !filters || format === 'diffusers';
   const vae = resolve(standaloneVaeModel, filters ? models.filter(filters.isVae) : [], isBundled, isModelChange);
   const encoder = resolve(
-    standaloneQwen3VLEncoderModel,
+    standaloneTextEncoderModel,
     filters ? models.filter(filters.isEncoder) : [],
     isBundled,
     isModelChange
@@ -58,7 +58,7 @@ export const syncStandaloneComponents = (arg: SyncStandaloneComponentsArg): void
   if (vae?.key !== standaloneVaeModel?.key) {
     dispatch(standaloneVaeModelSelected(vae));
   }
-  if (encoder?.key !== standaloneQwen3VLEncoderModel?.key) {
-    dispatch(standaloneQwen3VLEncoderModelSelected(encoder));
+  if (encoder?.key !== standaloneTextEncoderModel?.key) {
+    dispatch(standaloneTextEncoderModelSelected(encoder));
   }
 };

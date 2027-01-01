@@ -365,13 +365,14 @@ const pushWanReasons = (
   }
 };
 
-/** FLUX.3 and Qwen-Image-2.1 */
+/** FLUX.3, MOSS-Image and Qwen-Image-2.1 */
 const pushStandaloneComponentReasons = (
   model: MainOrExternalModelConfig | null | undefined,
   params: ParamsState,
   reasons: Reason[]
 ) => {
-  if (!model || !getStandaloneComponentFilters(model.base)) {
+  const filters = getStandaloneComponentFilters(model?.base);
+  if (!model || !filters) {
     return;
   }
   const name = MODEL_BASE_TO_LONG_NAME[model.base];
@@ -379,8 +380,13 @@ const pushStandaloneComponentReasons = (
     if (!params.standaloneVaeModel) {
       reasons.push({ content: i18n.t('parameters.invoke.noStandaloneVaeModelSelected', { model: name }) });
     }
-    if (!params.standaloneQwen3VLEncoderModel) {
-      reasons.push({ content: i18n.t('parameters.invoke.noStandaloneQwen3VLEncoderModelSelected', { model: name }) });
+    if (!params.standaloneTextEncoderModel) {
+      reasons.push({
+        content: i18n.t('parameters.invoke.noStandaloneTextEncoderModelSelected', {
+          model: name,
+          encoder: filters.encoderName,
+        }),
+      });
     }
   }
   if (model.base === 'flux3' && model.variant === 'flux3_klein') {

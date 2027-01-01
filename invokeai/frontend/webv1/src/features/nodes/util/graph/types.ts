@@ -66,6 +66,7 @@ export type DenoiseLatentsNodes =
   | 'ernie_image_denoise'
   | 'krea2_denoise'
   | 'flux3_denoise'
+  | 'moss_image_denoise'
   | 'qwen_image_2_1_denoise'
   | 'anima_denoise'
   | 'wan_denoise'
@@ -74,12 +75,12 @@ export type DenoiseLatentsNodes =
 /**
  * Denoise nodes that support masked denoising (inpaint/outpaint). ERNIE-Image's denoise node
  * has no `denoise_mask` input (it is text-to-image only), and MiniMax H3's denoise node has
- * neither `denoise_mask` nor `denoising_start/end` (txt2img/t2v only), so they are excluded. FLUX.3 and Qwen-Image-2.1
+ * neither `denoise_mask` nor `denoising_start/end` (txt2img/t2v only), so they are excluded. FLUX.3, MOSS-Image and Qwen-Image-2.1
  * could do it, but their graph builders here are text-to-image only.
  */
 export type MaskableDenoiseNodes = Exclude<
   DenoiseLatentsNodes,
-  'ernie_image_denoise' | 'minimax_h3_denoise' | 'flux3_denoise' | 'qwen_image_2_1_denoise'
+  'ernie_image_denoise' | 'minimax_h3_denoise' | 'flux3_denoise' | 'moss_image_denoise' | 'qwen_image_2_1_denoise'
 >;
 
 export type MainModelLoaderNodes =
@@ -95,6 +96,7 @@ export type MainModelLoaderNodes =
   | 'ernie_image_model_loader'
   | 'krea2_model_loader'
   | 'flux3_model_loader'
+  | 'moss_image_model_loader'
   | 'qwen_image_2_1_model_loader'
   | 'anima_model_loader'
   | 'wan_model_loader'

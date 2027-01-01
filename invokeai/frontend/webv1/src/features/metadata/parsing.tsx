@@ -82,7 +82,7 @@ import {
   setZImageSeedVarianceRandomizePercent,
   setZImageSeedVarianceStrength,
   setZImageShift,
-  standaloneQwen3VLEncoderModelSelected,
+  standaloneTextEncoderModelSelected,
   standaloneVaeModelSelected,
   t5EncoderModelSelected,
   vaeSelected,
@@ -1629,6 +1629,7 @@ const BASES_WITH_DEDICATED_VAE_HANDLER: ReadonlySet<BaseModelType> = new Set([
   'flux2', // Flux2VAEModel  -> params.flux2VaeModel (Klein + [dev])
   'krea-2', // Krea2VAEModel  -> params.krea2VaeModel
   'anima', // AnimaVAEModel  -> params.animaVaeModel
+  'moss-image', // StandaloneVAEModel -> params.standaloneVaeModel
   'flux3', // StandaloneVAEModel -> params.standaloneVaeModel
   'qwen-image-2-1', // StandaloneVAEModel -> params.standaloneVaeModel
 ]);
@@ -1912,30 +1913,30 @@ const StandaloneVAEModel: SingleMetadataHandler<ModelIdentifierField> = {
 };
 //#endregion StandaloneVAEModel
 
-//#region StandaloneQwen3VLEncoderModel
-const StandaloneQwen3VLEncoderModel: SingleMetadataHandler<ModelIdentifierField> = {
+//#region StandaloneTextEncoderModel
+const StandaloneTextEncoderModel: SingleMetadataHandler<ModelIdentifierField> = {
   [SingleMetadataKey]: true,
-  type: 'StandaloneQwen3VLEncoderModel',
+  type: 'StandaloneTextEncoderModel',
   parse: async (metadata, store) => {
-    const { isEncoder } = getMetadataStandaloneComponentFilters(metadata, store);
+    const { isEncoder, encoderType } = getMetadataStandaloneComponentFilters(metadata, store);
     return await parseModelIdentifierMatching({
-      raw: getProperty(metadata, 'qwen3_vl_encoder'),
+      raw: getProperty(metadata, encoderType),
       store,
-      type: 'qwen3_vl_encoder',
+      type: encoderType,
       isCompatible: isEncoder,
-      handlerType: 'StandaloneQwen3VLEncoderModel',
+      handlerType: 'StandaloneTextEncoderModel',
     });
   },
   recall: (value, store) => {
-    store.dispatch(standaloneQwen3VLEncoderModelSelected(value));
+    store.dispatch(standaloneTextEncoderModelSelected(value));
   },
-  i18nKey: 'metadata.krea2Qwen3VlEncoder',
+  i18nKey: 'metadata.textEncoder',
   LabelComponent: MetadataLabel,
   ValueComponent: ({ value }: SingleMetadataValueProps<ModelIdentifierField>) => (
     <MetadataPrimitiveValue value={`${value.name} (${value.base.toUpperCase()})`} />
   ),
 };
-//#endregion StandaloneQwen3VLEncoderModel
+//#endregion StandaloneTextEncoderModel
 
 //#region Krea2SeedVarianceEnabled
 const Krea2SeedVarianceEnabled: SingleMetadataHandler<boolean> = {
@@ -2672,7 +2673,7 @@ export const ImageMetadataHandlers = {
   Krea2VAEModel,
   Krea2Qwen3VlEncoderModel,
   StandaloneVAEModel,
-  StandaloneQwen3VLEncoderModel,
+  StandaloneTextEncoderModel,
   Krea2SeedVarianceEnabled,
   Krea2SeedVarianceStrength,
   Krea2SeedVarianceRandomizePercent,

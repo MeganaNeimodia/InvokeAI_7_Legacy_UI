@@ -91,7 +91,7 @@ export const isInSDXLTrainingDimensions = (width: number, height: number): boole
 /**
  * Gets the grid size for a given base model. For Flux, the grid size is 16, otherwise it is 8.
  * - sd-1, sd-2, sdxl, anima: 8
- * - flux, flux3, sd-3, qwen-image, z-image, ernie-image, wan: 16
+ * - flux, flux3, moss-image, sd-3, qwen-image, z-image, ernie-image, wan: 16
  * - cogview4, qwen-image-2-1: 32
  * - default: 8
  *
@@ -126,6 +126,7 @@ export const getGridSize = (base?: BaseModelType | null, pidScale = 1): number =
     case 'flux':
     case 'flux2':
     case 'flux3':
+    case 'moss-image':
     case 'sd-3':
     case 'qwen-image':
     case 'wan':

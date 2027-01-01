@@ -21,7 +21,11 @@ vi.mock('features/metadata/util/modelFetchingHelpers', () => ({
   fetchModelConfigWithTypeGuard: vi.fn(() => Promise.resolve(model)),
 }));
 vi.mock('features/nodes/util/graph/generation/addTextToImage', () => ({
-  addTextToImage: vi.fn(({ l2i }) => l2i),
+  addTextToImage: vi.fn(({ denoise, l2i }) => {
+    denoise.width = 832;
+    denoise.height = 1216;
+    return l2i;
+  }),
 }));
 vi.mock('features/nodes/util/graph/graphBuilderUtils', () => ({
   selectCanvasOutputFields: vi.fn(() => ({})),
@@ -30,6 +34,7 @@ vi.mock('features/nodes/util/graph/graphBuilderUtils', () => ({
 vi.mock('features/ui/store/uiSelectors', () => ({ selectActiveTab: vi.fn(() => 'generate') }));
 
 import { buildFlux3Graph } from './buildFlux3Graph';
+import { buildMossImageGraph } from './buildMossImageGraph';
 import { buildQwenImage21Graph } from './buildQwenImage21Graph';
 
 const cases = [
@@ -40,6 +45,20 @@ const cases = [
     prefix: 'flux3',
     decodeType: 'flux2_vae_decode',
     denoiseReadsVae: true,
+    encoderType: 'qwen3_vl_encoder',
+    promptSource: 'string',
+    supportsCfgSchedule: true,
+  },
+  {
+    name: 'MOSS-Image',
+    build: buildMossImageGraph,
+    base: 'moss-image',
+    prefix: 'moss_image',
+    decodeType: 'flux2_vae_decode',
+    denoiseReadsVae: true,
+    encoderType: 'qwen3_5_encoder',
+    promptSource: 'moss_image_layout_prompt',
+    supportsCfgSchedule: false,
   },
   {
     name: 'Qwen-Image-2.1',
@@ -48,12 +67,16 @@ const cases = [
     prefix: 'qwen_image_2_1',
     decodeType: 'qwen_image_2_1_l2i',
     denoiseReadsVae: false,
+    encoderType: 'qwen3_vl_encoder',
+    promptSource: 'string',
+    supportsCfgSchedule: true,
   },
 ];
 
-describe.each(cases)('the $name graph', ({ build, base, prefix, decodeType, denoiseReadsVae }) => {
+describe.each(cases)('the $name graph', (testCase) => {
+  const { build, base, prefix, decodeType, denoiseReadsVae, encoderType, promptSource, supportsCfgSchedule } = testCase;
   const vae = identifier('vae', 'vae', base);
-  const encoder = identifier('encoder', 'qwen3_vl_encoder', 'any');
+  const encoder = identifier('encoder', encoderType, 'any');
 
   const run = async (
     loras: unknown[] = [],
@@ -79,7 +102,7 @@ describe.each(cases)('the $name graph', ({ build, base, prefix, decodeType, deno
   beforeEach(() => {
     nextId = 0;
     model = { ...identifier('main', 'main', base), format: 'gguf_quantized' };
-    params = { cfgScale: 1, steps: 8, standaloneVaeModel: vae, standaloneQwen3VLEncoderModel: encoder };
+    params = { cfgScale: 1, steps: 8, standaloneVaeModel: vae, standaloneTextEncoderModel: encoder };
   });
 
   it('loads the selected components and samples from the prompt', async () => {
@@ -87,32 +110,40 @@ describe.each(cases)('the $name graph', ({ build, base, prefix, decodeType, deno
 
     expect(nodes.find((node) => node.type === `${prefix}_model_loader`)).toMatchObject({
       vae_model: vae,
-      qwen3_vl_encoder_model: encoder,
+      [`${encoderType}_model`]: encoder,
     });
     expect(links).toEqual(
       expect.arrayContaining([
         `${prefix}_model_loader.transformer > ${prefix}_denoise.transformer`,
         `${prefix}_model_loader.vae > ${decodeType}.vae`,
-        `${prefix}_model_loader.qwen3_vl_encoder > ${prefix}_text_encoder.qwen3_vl_encoder`,
-        `string.value > ${prefix}_text_encoder.prompt`,
+        `${prefix}_model_loader.${encoderType} > ${prefix}_text_encoder.${encoderType}`,
+        `${promptSource}.value > ${prefix}_text_encoder.prompt`,
         `${prefix}_text_encoder.conditioning > ${prefix}_denoise.positive_conditioning`,
         `integer.value > ${prefix}_denoise.seed`,
         `${prefix}_denoise.latents > ${decodeType}.latents`,
       ])
     );
     expect(links.includes(`${prefix}_model_loader.vae > ${prefix}_denoise.vae`)).toBe(denoiseReadsVae);
-    expect(metadata).toMatchObject({ generation_mode: `${prefix}_txt2img`, vae, qwen3_vl_encoder: encoder });
+    expect(metadata).toMatchObject({ generation_mode: `${prefix}_txt2img`, vae, [encoderType]: encoder });
   });
 
   it.each([
     { cfgScale: 1, encoders: 1, negative: undefined },
     { cfgScale: 3.5, encoders: 2, negative: 'a negative prompt' },
-    { cfgScale: [1, 3.5], encoders: 2, negative: 'a negative prompt' },
   ])('encodes the negative prompt only when CFG is on ($cfgScale)', async ({ cfgScale, encoders, negative }) => {
     params.cfgScale = cfgScale;
     const { nodes, metadata } = await run();
     expect(nodes.filter((node) => node.type === `${prefix}_text_encoder`)).toHaveLength(encoders);
     expect(metadata.negative_prompt).toBe(negative);
+  });
+
+  it(`${supportsCfgSchedule ? 'accepts' : 'refuses'} a CFG value per step`, async () => {
+    params.cfgScale = [1, 3.5];
+    if (supportsCfgSchedule) {
+      expect((await run()).metadata.negative_prompt).toBe('a negative prompt');
+    } else {
+      await expect(run()).rejects.toThrow('CFG schedule');
+    }
   });
 
   it('applies only the enabled LoRAs of its own base, to the transformer', async () => {
@@ -132,12 +163,18 @@ describe.each(cases)('the $name graph', ({ build, base, prefix, decodeType, deno
 
   it('requires the components unless the model is a Diffusers one', async () => {
     params.standaloneVaeModel = null;
-    params.standaloneQwen3VLEncoderModel = null;
+    params.standaloneTextEncoderModel = null;
     await expect(run()).rejects.toThrow('require a VAE');
 
     model.format = 'diffusers';
     const { nodes } = await run();
     expect(nodes.find((node) => node.type === `${prefix}_model_loader`)).not.toHaveProperty('vae_model', vae);
+  });
+
+  it.runIf(promptSource === 'moss_image_layout_prompt')('lays the prompt out at the size it denoises', async () => {
+    const { nodes, links } = await run();
+    expect(nodes.find((node) => node.type === promptSource)).toMatchObject({ width: 832, height: 1216 });
+    expect(links).toContain(`string.value > ${promptSource}.prompt`);
   });
 
   it.each(['img2img', 'inpaint', 'outpaint'] as const)('refuses %s', async (generationMode) => {

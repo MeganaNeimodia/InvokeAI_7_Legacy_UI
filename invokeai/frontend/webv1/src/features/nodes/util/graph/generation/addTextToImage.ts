@@ -55,6 +55,7 @@ export const addTextToImage = ({
     denoise.type === 'ernie_image_denoise' ||
     denoise.type === 'krea2_denoise' ||
     denoise.type === 'flux3_denoise' ||
+    denoise.type === 'moss_image_denoise' ||
     denoise.type === 'qwen_image_2_1_denoise' ||
     denoise.type === 'anima_denoise' ||
     denoise.type === 'wan_denoise'
