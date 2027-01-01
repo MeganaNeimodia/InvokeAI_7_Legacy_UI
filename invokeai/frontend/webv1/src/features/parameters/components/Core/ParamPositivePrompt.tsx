@@ -317,7 +317,7 @@ export const ParamPositivePrompt = memo(() => {
 
   return (
     <Box pos="relative" ref={dropTargetRef}>
-      <PromptPopover isOpen={isOpen} onClose={onClose} onSelect={onSelect} width={textareaWidth}>
+      <PromptPopover isOpen={isOpen} onClose={onClose} onSelect={onSelect} width={textareaWidth} withWildcards>
         <Box pos="relative" pb={`${PROMPT_RESIZE_HANDLE_HEIGHT_PX}px`}>
           <Textarea
             className="positive-prompt-textarea"

@@ -2,6 +2,7 @@ import type { RootState } from 'app/store/store';
 import { generateSeeds } from 'common/util/generateSeeds';
 import { range } from 'es-toolkit/compat';
 import type { SeedBehaviour } from 'features/dynamicPrompts/store/dynamicPromptsSlice';
+import { getShouldProcessPrompt } from 'features/dynamicPrompts/util/getShouldProcessPrompt';
 import type { BaseModelType } from 'features/nodes/types/common';
 import type { Graph } from 'features/nodes/util/graph/generation/Graph';
 import { selectPresetModifiedPrompts } from 'features/nodes/util/graph/graphBuilderUtils';
@@ -21,6 +22,25 @@ const getExtendedPrompts = (arg: {
   return prompts;
 };
 
+/**
+ * In random mode, each iteration gets a prompt and a seed of its own. That is one pass over as many prompts as there
+ * are iterations, where combinatorial mode repeats every prompt for each iteration.
+ */
+const getPromptSettings = (
+  state: RootState
+): { iterations: number; prompts: string[]; seedBehaviour: SeedBehaviour } => {
+  const { iterations } = state.params;
+  const { prompts, seedBehaviour, combinatorial } = state.dynamicPrompts;
+  if (combinatorial || prompts.length === 0 || !getShouldProcessPrompt(selectPresetModifiedPrompts(state).positive)) {
+    return { iterations, prompts, seedBehaviour };
+  }
+  return {
+    iterations: 1,
+    prompts: range(iterations).map((i) => prompts[i % prompts.length] as string),
+    seedBehaviour: 'PER_PROMPT',
+  };
+};
+
 export const prepareLinearUIBatch = (arg: {
   state: RootState;
   g: Graph;
@@ -33,8 +53,8 @@ export const prepareLinearUIBatch = (arg: {
   destination: string;
 }): EnqueueBatchArg => {
   const { state, g, base, prepend, positivePromptNode, negativePromptNode, seedNode, origin, destination } = arg;
-  const { iterations, shouldRandomizeSeed, seed } = state.params;
-  const { prompts, seedBehaviour } = state.dynamicPrompts;
+  const { shouldRandomizeSeed, seed } = state.params;
+  const { iterations, prompts, seedBehaviour } = getPromptSettings(state);
 
   const data: Batch['data'] = [];
   const firstBatchDatumList: components['schemas']['BatchDatum'][] = [];

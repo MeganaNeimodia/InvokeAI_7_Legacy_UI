@@ -5,6 +5,7 @@ import { InformationalPopover } from 'common/components/InformationalPopover/Inf
 import {
   isSeedBehaviour,
   seedBehaviourChanged,
+  selectDynamicPromptsCombinatorial,
   selectDynamicPromptsSeedBehaviour,
 } from 'features/dynamicPrompts/store/dynamicPromptsSlice';
 import { memo, useCallback, useMemo } from 'react';
@@ -13,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 const ParamDynamicPromptsSeedBehaviour = () => {
   const dispatch = useAppDispatch();
   const { t } = useTranslation();
+  const combinatorial = useAppSelector(selectDynamicPromptsCombinatorial);
   const seedBehaviour = useAppSelector(selectDynamicPromptsSeedBehaviour);
 
   const options = useMemo<ComboboxOption[]>(() => {
@@ -43,7 +45,7 @@ const ParamDynamicPromptsSeedBehaviour = () => {
   const value = useMemo(() => options.find((o) => o.value === seedBehaviour), [options, seedBehaviour]);
 
   return (
-    <FormControl>
+    <FormControl isDisabled={!combinatorial}>
       <InformationalPopover feature="dynamicPromptsSeedBehaviour" inPortal={false}>
         <FormLabel>{t('dynamicPrompts.seedBehaviour.label')}</FormLabel>
       </InformationalPopover>

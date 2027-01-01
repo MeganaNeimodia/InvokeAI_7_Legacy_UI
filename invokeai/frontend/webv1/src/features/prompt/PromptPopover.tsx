@@ -4,7 +4,7 @@ import type { PromptPopoverProps } from 'features/prompt/types';
 import { memo } from 'react';
 
 export const PromptPopover = memo((props: PromptPopoverProps) => {
-  const { onSelect, isOpen, onClose, width, children } = props;
+  const { onSelect, isOpen, onClose, width, withWildcards, children } = props;
 
   return (
     <Popover
@@ -28,7 +28,7 @@ export const PromptPopover = memo((props: PromptPopoverProps) => {
           borderStyle="solid"
         >
           <PopoverBody p={0} width={`calc(${width}px - 0.25rem)`}>
-            <PromptTriggerSelect onClose={onClose} onSelect={onSelect} />
+            <PromptTriggerSelect onClose={onClose} onSelect={onSelect} withWildcards={withWildcards} />
           </PopoverBody>
         </PopoverContent>
       </Portal>

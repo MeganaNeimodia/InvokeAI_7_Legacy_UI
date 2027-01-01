@@ -1,4 +1,5 @@
 import {
+  Button,
   Flex,
   Modal,
   ModalBody,
@@ -9,10 +10,12 @@ import {
 } from '@invoke-ai/ui-library';
 import { useAssertSingleton } from 'common/hooks/useAssertSingleton';
 import { useDynamicPromptsModal } from 'features/dynamicPrompts/hooks/useDynamicPromptsModal';
+import { showWildcardsList } from 'features/dynamicPrompts/store/wildcardsModal';
 import { memo } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import ParamDynamicPromptsMaxPrompts from './ParamDynamicPromptsMaxPrompts';
+import ParamDynamicPromptsMode from './ParamDynamicPromptsMode';
 import ParamDynamicPromptsPreview from './ParamDynamicPromptsPreview';
 import ParamDynamicPromptsSeedBehaviour from './ParamDynamicPromptsSeedBehaviour';
 
@@ -29,8 +32,12 @@ export const DynamicPromptsModal = memo(() => {
         <ModalCloseButton />
         <ModalBody as={Flex} flexDir="column" gap={4} w="full" h="full" pb={4}>
           <Flex gap={4}>
+            <ParamDynamicPromptsMode />
             <ParamDynamicPromptsSeedBehaviour />
             <ParamDynamicPromptsMaxPrompts />
+            <Button onClick={showWildcardsList} flexShrink={0}>
+              {t('wildcards.wildcards')}
+            </Button>
           </Flex>
           <ParamDynamicPromptsPreview />
         </ModalBody>

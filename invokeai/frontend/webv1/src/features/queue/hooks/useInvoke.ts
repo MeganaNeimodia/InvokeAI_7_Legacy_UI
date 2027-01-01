@@ -1,8 +1,9 @@
 import { useStore } from '@nanostores/react';
 import { logger } from 'app/logging/logger';
-import { useAppSelector } from 'app/store/storeHooks';
+import { useAppDispatch, useAppSelector } from 'app/store/storeHooks';
 import { withResultAsync } from 'common/util/result';
 import { selectSaveAllImagesToGallery } from 'features/controlLayers/store/canvasSettingsSlice';
+import { promptsResampled } from 'features/dynamicPrompts/store/dynamicPromptsSlice';
 import { useEnqueueWorkflows } from 'features/queue/hooks/useEnqueueWorkflows';
 import { $isReadyToEnqueue } from 'features/queue/store/readiness';
 import { navigationApi } from 'features/ui/layouts/navigation-api';
@@ -19,6 +20,7 @@ import { useEnqueueUpscaling } from './useEnqueueUpscaling';
 const log = logger('generation');
 
 export const useInvoke = () => {
+  const dispatch = useAppDispatch();
   const tabName = useAppSelector(selectActiveTab);
   const isReady = useStore($isReadyToEnqueue);
   const enqueueWorkflows = useEnqueueWorkflows();
@@ -55,9 +57,12 @@ export const useInvoke = () => {
 
       if (result.isErr()) {
         log.error({ error: serializeError(result.error) }, 'Failed to enqueue batch');
+      } else if (result.value && tabName !== 'workflows') {
+        // Random dynamic prompts draw new values for the next batch.
+        dispatch(promptsResampled());
       }
     },
-    [enqueueCanvas, enqueueGenerate, enqueueUpscaling, enqueueWorkflows, isReady, tabName]
+    [dispatch, enqueueCanvas, enqueueGenerate, enqueueUpscaling, enqueueWorkflows, isReady, tabName]
   );
 
   const focusViewerAfterInvoke = useCallback((tab: typeof tabName) => {

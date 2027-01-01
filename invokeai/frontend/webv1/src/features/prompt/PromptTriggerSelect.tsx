@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { PiLinkSimple } from 'react-icons/pi';
 import { useGetRelatedModelIdsBatchQuery } from 'services/api/endpoints/modelRelationships';
 import { useGetModelConfigQuery } from 'services/api/endpoints/models';
+import { useListWildcardsQuery } from 'services/api/endpoints/wildcards';
 import { useEmbeddingModels, useLoRAModels } from 'services/api/hooks/modelsByType';
 import { isNonRefinerMainModelConfig } from 'services/api/types';
 
@@ -20,7 +21,7 @@ const noOptionsMessage = () => t('prompt.noMatchingTriggers');
 
 type ComboboxOptionWithStarred = ComboboxOption & { starred?: boolean };
 
-export const PromptTriggerSelect = memo(({ onSelect, onClose }: PromptTriggerSelectProps) => {
+export const PromptTriggerSelect = memo(({ onSelect, onClose, withWildcards = false }: PromptTriggerSelectProps) => {
   const { t } = useTranslation();
 
   const mainModel = useAppSelector(selectModel);
@@ -30,6 +31,8 @@ export const PromptTriggerSelect = memo(({ onSelect, onClose }: PromptTriggerSel
   );
   const [loraModels, { isLoading: isLoadingLoRAs }] = useLoRAModels();
   const [tiModels, { isLoading: isLoadingTIs }] = useEmbeddingModels();
+
+  const { data: wildcards } = useListWildcardsQuery(withWildcards ? undefined : skipToken);
 
   // Get related model keys for current selected models
   const selectedModelKeys = useMemo(() => {
@@ -125,8 +128,15 @@ export const PromptTriggerSelect = memo(({ onSelect, onClose }: PromptTriggerSel
       });
     }
 
+    if (withWildcards && wildcards && wildcards.length > 0) {
+      _options.push({
+        label: t('wildcards.wildcards'),
+        options: wildcards.map(({ name }) => ({ label: name, value: `__${name}__` })),
+      });
+    }
+
     return _options;
-  }, [tiModels, loraModels, mainModelConfig, t, addedLoRAs, relatedModelKeys]);
+  }, [tiModels, loraModels, mainModelConfig, t, addedLoRAs, relatedModelKeys, withWildcards, wildcards]);
 
   const formatOptionLabel = useCallback((option: ComboboxOptionWithStarred) => {
     return (

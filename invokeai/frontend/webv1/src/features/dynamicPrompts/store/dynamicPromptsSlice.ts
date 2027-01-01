@@ -20,8 +20,12 @@ const zDynamicPromptsState = z.object({
   isError: z.boolean(),
   isLoading: z.boolean(),
   seedBehaviour: zSeedBehaviour,
+  // Seeds the draw in random mode. Queueing replaces it, so that the next batch draws new values.
+  sampleSeed: z.number().int().min(0),
 });
 export type DynamicPromptsState = z.infer<typeof zDynamicPromptsState>;
+
+const getRandomSampleSeed = () => Math.floor(Math.random() * 2 ** 32);
 
 const getInitialState = (): DynamicPromptsState => ({
   _version: 1,
@@ -32,12 +36,22 @@ const getInitialState = (): DynamicPromptsState => ({
   isError: false,
   isLoading: false,
   seedBehaviour: 'PER_ITERATION',
+  sampleSeed: getRandomSampleSeed(),
 });
 
 const slice = createSlice({
   name: 'dynamicPrompts',
   initialState: getInitialState(),
   reducers: {
+    combinatorialChanged: (state, action: PayloadAction<boolean>) => {
+      state.combinatorial = action.payload;
+    },
+    promptsResampled: {
+      reducer: (state, action: PayloadAction<number>) => {
+        state.sampleSeed = action.payload;
+      },
+      prepare: () => ({ payload: getRandomSampleSeed() }),
+    },
     maxPromptsChanged: (state, action: PayloadAction<number>) => {
       state.maxPrompts = action.payload;
     },
@@ -61,6 +75,8 @@ const slice = createSlice({
 });
 
 export const {
+  combinatorialChanged,
+  promptsResampled,
   maxPromptsChanged,
   promptsChanged,
   parsingErrorChanged,
@@ -81,7 +97,7 @@ export const dynamicPromptsSliceConfig: SliceConfig<typeof slice> = {
       }
       return zDynamicPromptsState.parse(state);
     },
-    persistDenylist: ['prompts', 'parsingError', 'isError', 'isLoading'],
+    persistDenylist: ['prompts', 'parsingError', 'isError', 'isLoading', 'sampleSeed'],
   },
 };
 
@@ -101,6 +117,9 @@ export const selectDynamicPromptsParsingError = createDynamicPromptsSelector(
 );
 export const selectDynamicPromptsIsError = createDynamicPromptsSelector((dynamicPrompts) => dynamicPrompts.isError);
 export const selectDynamicPromptsIsLoading = createDynamicPromptsSelector((dynamicPrompts) => dynamicPrompts.isLoading);
+export const selectDynamicPromptsSampleSeed = createDynamicPromptsSelector(
+  (dynamicPrompts) => dynamicPrompts.sampleSeed
+);
 export const selectDynamicPromptsSeedBehaviour = createDynamicPromptsSelector(
   (dynamicPrompts) => dynamicPrompts.seedBehaviour
 );

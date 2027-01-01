@@ -77,6 +77,7 @@ const baseDynamicPrompts: DynamicPromptsState = {
   isError: false,
   isLoading: false,
   seedBehaviour: 'PER_PROMPT',
+  sampleSeed: 0,
 };
 
 const baseRefImages: RefImagesState = {
@@ -1181,5 +1182,28 @@ describe('Anima readiness - Qwen3.5 encoder', () => {
 
   it('is not required by the other Anima models', () => {
     expect(check('anima_qwen3', null)).toEqual([false, false]);
+  });
+});
+
+describe('unresolved wildcards', () => {
+  const error = 'No values found for wildcard(s): nope';
+  const check = (prompts: string[], parsingError: string | null) => {
+    const withPrompts = <T>(arg: T): T => ({
+      ...arg,
+      dynamicPrompts: { ...baseDynamicPrompts, prompts, parsingError },
+    });
+    return [
+      getReasonsWhyCannotEnqueueGenerateTab(withPrompts(buildGenerateTabArg({ model: flux2DiffusersModel })) as never),
+      getReasonsWhyCannotEnqueueCanvasTab(withPrompts(buildPidCanvasArg(flux2DiffusersModel, 1024)) as never),
+    ].map((reasons) => reasons.some((r) => r.content === error));
+  };
+
+  it('block both tabs, so that the model never gets the literal name', () => {
+    expect(check(['a __nope__'], error)).toEqual([true, true]);
+  });
+
+  it('do not block a resolved prompt, or a failed one without wildcards', () => {
+    expect(check(['a dog'], null)).toEqual([false, false]);
+    expect(check(['a {dog'], error)).toEqual([false, false]);
   });
 });

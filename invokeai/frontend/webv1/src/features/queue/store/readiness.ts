@@ -32,6 +32,7 @@ import {
 import type { DynamicPromptsState } from 'features/dynamicPrompts/store/dynamicPromptsSlice';
 import { selectDynamicPromptsSlice } from 'features/dynamicPrompts/store/dynamicPromptsSlice';
 import { getShouldProcessPrompt } from 'features/dynamicPrompts/util/getShouldProcessPrompt';
+import { getWildcardReferences } from 'features/dynamicPrompts/util/wildcards';
 import { SUPPORTS_REF_IMAGES_BASE_MODELS } from 'features/modelManagerV2/models';
 import { $templates } from 'features/nodes/store/nodesSlice';
 import { selectNodesSlice } from 'features/nodes/store/selectors';
@@ -219,6 +220,7 @@ const debouncedUpdateReasons = debounce(async (arg: UpdateReasonsArg) => {
       isConnected,
       upscale,
       params,
+      dynamicPrompts,
       loras,
     });
     $reasonsWhyCannotEnqueue.set(reasons);
@@ -287,6 +289,13 @@ export const useReadinessWatcher = () => {
     loras,
   ]);
 };
+
+/** A prompt that failed to expand is queued as typed. With a wildcard in it, the model would get the literal `__name__`. */
+const hasUnresolvedWildcards = (
+  dynamicPrompts: DynamicPromptsState
+): dynamicPrompts is DynamicPromptsState & { parsingError: string } =>
+  Boolean(dynamicPrompts.parsingError) &&
+  dynamicPrompts.prompts.some((prompt) => getWildcardReferences(prompt).length > 0);
 
 const disconnectedReason = (t: typeof i18n.t) => ({ content: t('parameters.invoke.systemDisconnected') });
 
@@ -398,6 +407,9 @@ export const getReasonsWhyCannotEnqueueGenerateTab = (arg: {
 
   if (dynamicPrompts.prompts.length === 0 && getShouldProcessPrompt(positivePrompt)) {
     reasons.push({ content: i18n.t('parameters.invoke.noPrompts') });
+  }
+  if (hasUnresolvedWildcards(dynamicPrompts)) {
+    reasons.push({ content: dynamicPrompts.parsingError });
   }
 
   if (!model) {
@@ -731,13 +743,18 @@ const getReasonsWhyCannotEnqueueUpscaleTab = (arg: {
   isConnected: boolean;
   upscale: UpscaleState;
   params: ParamsState;
+  dynamicPrompts: DynamicPromptsState;
   loras: LoRA[];
 }) => {
-  const { isConnected, upscale, params, loras } = arg;
+  const { isConnected, upscale, params, dynamicPrompts, loras } = arg;
   const reasons: Reason[] = [];
 
   if (!isConnected) {
     reasons.push(disconnectedReason(i18n.t));
+  }
+
+  if (hasUnresolvedWildcards(dynamicPrompts)) {
+    reasons.push({ content: dynamicPrompts.parsingError });
   }
 
   if (!upscale.upscaleInitialImage) {
@@ -845,6 +862,9 @@ export const getReasonsWhyCannotEnqueueCanvasTab = (arg: {
 
   if (dynamicPrompts.prompts.length === 0 && getShouldProcessPrompt(positivePrompt)) {
     reasons.push({ content: i18n.t('parameters.invoke.noPrompts') });
+  }
+  if (hasUnresolvedWildcards(dynamicPrompts)) {
+    reasons.push({ content: dynamicPrompts.parsingError });
   }
 
   if (!model) {
@@ -1551,5 +1571,9 @@ export const getReasonsWhyCannotEnqueueCanvasTab = (arg: {
 export const selectPromptsCount = createSelector(
   selectParamsSlice,
   selectDynamicPromptsSlice,
-  (params, dynamicPrompts) => (getShouldProcessPrompt(params.positivePrompt) ? dynamicPrompts.prompts.length : 1)
+  (
+    params,
+    dynamicPrompts // Random mode draws one prompt for each iteration, so it does not multiply the iterations.
+  ) =>
+    dynamicPrompts.combinatorial && getShouldProcessPrompt(params.positivePrompt) ? dynamicPrompts.prompts.length : 1
 );

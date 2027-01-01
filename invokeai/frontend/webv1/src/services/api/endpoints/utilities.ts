@@ -1,6 +1,6 @@
 import type { paths } from 'services/api/schema';
 
-import { api, buildV1Url } from '..';
+import { api, buildV1Url, LIST_TAG } from '..';
 
 export type UserFontFace = {
   path: string;
@@ -71,8 +71,8 @@ export const utilitiesApi = api.injectEndpoints({
         method: 'POST',
       }),
       // We need to fetch this on reconnect bc the user may have changed the text field while
-      // disconnected.
-      providesTags: ['FetchOnReconnect'],
+      // disconnected. Wildcards change what a prompt expands to.
+      providesTags: ['FetchOnReconnect', { type: 'Wildcard', id: LIST_TAG }],
     }),
     listUserFonts: build.query<UserFont[], void>({
       query: () => ({
