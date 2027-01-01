@@ -46,16 +46,18 @@ echo
 
 # ---------------------- FRONTEND ----------------------
 
-pushd ../invokeai/frontend/web >/dev/null
-echo "Installing frontend dependencies..."
-pnpm install --frozen-lockfile
-if [[ -n ${CI} ]]; then
-    # CI runs lint and architecture checks separately.
-    pnpm exec vite build
-else
-    pnpm build
-fi
-popd
+for frontend in web webv1; do
+    pushd "../invokeai/frontend/$frontend" >/dev/null
+    echo "Installing $frontend dependencies..."
+    pnpm install --frozen-lockfile
+    if [[ -n ${CI} ]]; then
+        # CI runs lint and architecture checks separately.
+        pnpm exec vite build
+    else
+        pnpm build
+    fi
+    popd
+done
 
 # ---------------------- BACKEND ----------------------
 
@@ -79,7 +81,7 @@ echo -e "${BGREEN}Built PyPi distribution: ./dist${RESET}"
 if [[ -z ${CI} ]]; then
     echo
     echo "Cleaning up intermediate build files..."
-    rm -rf InvokeAI-Installer tmp ../invokeai/frontend/web/dist/
+    rm -rf InvokeAI-Installer tmp ../invokeai/frontend/web/dist/ ../invokeai/frontend/webv1/dist/
 fi
 
 if [[ ! -z ${CI} ]]; then

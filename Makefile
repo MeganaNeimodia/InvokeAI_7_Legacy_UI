@@ -15,6 +15,9 @@ help:
 	@echo "test                     Run the unit tests."
 	@echo "frontend-install         Install the pnpm modules needed for the frontend"
 	@echo "frontend-build           Build the frontend for localhost:9090"
+	@echo "frontend-legacy-install  Install legacy frontend dependencies"
+	@echo "frontend-legacy-build    Build the legacy frontend, which is served by default"
+	@echo "frontend-legacy-dev      Run the legacy frontend development server"
 	@echo "frontend-test            Run the frontend test suite once"
 	@echo "frontend-dev             Run the frontend in developer mode on localhost:5174"
 	@echo "frontend-api-install     Install shared API generation dependencies"
@@ -59,6 +62,17 @@ frontend-install:
 # Build the frontend
 frontend-build:
 	cd invokeai/frontend/web && pnpm build
+
+# The legacy frontend, served by default
+frontend-legacy-install:
+	rm -rf invokeai/frontend/webv1/node_modules
+	cd invokeai/frontend/webv1 && pnpm install
+
+frontend-legacy-build:
+	cd invokeai/frontend/webv1 && pnpm build
+
+frontend-legacy-dev:
+	cd invokeai/frontend/webv1 && pnpm run dev
 
 # Run the frontend test suite once
 frontend-test:
