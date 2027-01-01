@@ -1,0 +1,92 @@
+# Legacy interface fork
+
+InvokeAI with the 6.x interface (`invokeai/frontend/webv1`) as the default. The backend is the upstream release, plus a
+workaround for AMD GPUs on Windows. Everything lives on the branch `legacy-ui`.
+
+Commands are PowerShell, run from the repository folder unless noted.
+
+## Start
+
+Always pass `--root`, and never point this fork at the database of another installation: upgrades of the database can't
+be undone.
+
+```powershell
+.venv\Scripts\invokeai-web.exe --root "C:\Invokeai7\legacy fork\root"
+```
+
+- The old interface is the default. `--web-new` serves the v7 interface.
+- `--web-legacy` is accepted too, so older start scripts keep working.
+
+Settings that work on a Ryzen AI Max+ (Radeon 8060S), in `invokeai.yaml` in the root folder:
+
+```yaml
+force_tiled_decode: true          # SDXL runs out of memory in VAE decode without it
+rocm_aotriton_experimental: on    # much faster; set to auto if images come out black
+```
+
+To use the models of another installation, scan its `models` folder in the model manager with **In-place install** on.
+With it off, InvokeAI moves the files out of that folder, and the other installation loses them.
+
+## Set up and build
+
+Needs [uv](https://docs.astral.sh/uv/) and Node.js. `pnpm` must be version 10; Corepack provides it.
+
+```powershell
+corepack enable --install-directory "C:\Invokeai7\legacy fork\.tools" pnpm
+$env:PATH = "C:\Invokeai7\legacy fork\.tools;$env:PATH"
+```
+
+Python packages. The `rocm` extra lists kernels for every AMD GPU, so skip the ones this machine doesn't have:
+
+```powershell
+$skip = Select-String -Path pyproject.toml -Pattern '"((?:amd-torch|amd-torchvision|rocm-sdk)-device-gfx[\w-]+)==' |
+  ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object -Unique |
+  Where-Object { $_ -notmatch 'gfx1151$|gfx115x$' } | ForEach-Object { '--no-install-package'; $_ }
+uv sync --locked --python 3.12 --extra rocm --extra test @skip
+```
+
+The interfaces. `pnpm build` in `webv1` also runs its checks and tests:
+
+```powershell
+Push-Location invokeai\frontend\webv1; pnpm install --frozen-lockfile; pnpm build; Pop-Location
+Push-Location invokeai\frontend\web; pnpm install --frozen-lockfile; pnpm exec vite build; Pop-Location
+```
+
+A wheel, after building both interfaces:
+
+```powershell
+uv build --wheel
+```
+
+## Update to a new InvokeAI release
+
+Merge release tags only, never `main`. Replace `v7.0.3` with the new tag and `v7.0.2` with the one before it.
+
+1. Get the release and merge it. Merging adds the release's changes on top of this branch.
+
+   ```powershell
+   git fetch upstream --tags
+   git merge v7.0.3
+   ```
+
+   If Git reports conflicts, `git merge --abort` returns to the state before.
+2. See what changed in the API. Look for removed operations, removed fields, and newly required fields:
+
+   ```powershell
+   git diff v7.0.2 v7.0.3 -- invokeai/frontend/api/openapi.json
+   ```
+
+3. Repeat "Set up and build". Type errors in `webv1` show where the old interface no longer matches the API.
+4. Back up the root folder, start the fork, and generate one test image per model family.
+
+## Differences from upstream
+
+| Area | Files |
+| --- | --- |
+| Old interface, with usernames and newer model types | `invokeai/frontend/webv1` |
+| Interface switch | `invokeai/frontend/cli/arg_parser.py`, `invokeai/app/api/frontend.py`, `invokeai/app/api_app.py` |
+| Packaging | `pyproject.toml`, `scripts/build_wheel.sh`, `Makefile`, `.gitignore` |
+| BatchNorm on Windows + ROCm ([ROCm/TheRock#9206](https://github.com/ROCm/TheRock/issues/9206)) | `invokeai/backend/util/rocm_batch_norm.py`, `invokeai/app/util/startup_utils.py`, `invokeai/app/invocations/infill.py`, and `execution_device` in the model loader |
+
+The old interface can't generate with FLUX.3, MOSS-Image, MiniMax H3-Image, LTX-2 or Qwen-Image-2.1. It lists those
+models in the model manager; use `--web-new` to generate with them.
