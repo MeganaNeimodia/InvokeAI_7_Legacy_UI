@@ -311,6 +311,16 @@ export const isFlux2VAEModelConfig = (config: AnyModelConfig, excludeSubmodels?:
   );
 };
 
+/** FLUX.2 VAE models proper, without the VAEs inside main models, which the FLUX.3 loader can't take. */
+export const isStandaloneFlux2VAEModelConfig = (config: AnyModelConfig): config is VAEModelConfig => {
+  return config.type === 'vae' && config.base === 'flux2';
+};
+
+/** Qwen-Image-2.1's own 64-channel RGBA VAE. The Qwen-Image VAE does not fit. */
+export const isStandaloneQwenImage21VAEModelConfig = (config: AnyModelConfig): config is VAEModelConfig => {
+  return config.type === 'vae' && config.base === 'qwen-image-2-1';
+};
+
 export const isWanVAEModelConfig = (config: AnyModelConfig, excludeSubmodels?: boolean): config is VAEModelConfig => {
   return (
     (config.type === 'vae' || (!excludeSubmodels && config.type === 'main' && checkSubmodels(['vae'], config))) &&
@@ -456,11 +466,15 @@ export const isQwen3VLEncoderModelConfig = (config: AnyModelConfig): config is Q
   return config.type === 'qwen3_vl_encoder';
 };
 
-/** Qwen3-VL encoders usable by Krea-2. Excludes MiniMax H3's truncated 32B conditioning
- *  encoders, which share the model type but are useless to Krea-2 (50-layer truncation, no
- *  final norm) and have their own guard below. */
-export const isKrea2Qwen3VLEncoderModelConfig = (config: AnyModelConfig): config is Qwen3VLEncoderModelConfig => {
-  return config.type === 'qwen3_vl_encoder' && config.base !== 'minimax-h3';
+/** The Qwen3-VL 4B encoder, used by Krea-2 and FLUX.3. The 8B one and MiniMax H3's truncated 32B ones share the model
+ *  type, but their embeddings have another width and the model loaders refuse them. */
+export const isQwen3VL4bEncoderModelConfig = (config: AnyModelConfig): config is Qwen3VLEncoderModelConfig => {
+  return config.type === 'qwen3_vl_encoder' && 'variant' in config && config.variant === 'qwen3_vl_4b';
+};
+
+/** The Qwen3-VL 8B encoder, used by Qwen-Image-2.1. */
+export const isQwen3VL8bEncoderModelConfig = (config: AnyModelConfig): config is Qwen3VLEncoderModelConfig => {
+  return config.type === 'qwen3_vl_encoder' && 'variant' in config && config.variant === 'qwen3_vl_8b';
 };
 
 /** MiniMax H3 single-file truncated Qwen3-VL-32B encoders (e.g. the int8 repack). These serve

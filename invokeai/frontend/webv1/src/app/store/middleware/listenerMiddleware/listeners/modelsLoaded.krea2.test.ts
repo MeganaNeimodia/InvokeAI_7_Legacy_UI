@@ -28,6 +28,7 @@ const encoder = {
   base: 'any',
   type: 'qwen3_vl_encoder',
   format: 'qwen3_vl_encoder',
+  variant: 'qwen3_vl_4b',
 } as const;
 
 const makeState = (overrides: Record<string, unknown> = {}) =>

@@ -33,7 +33,7 @@ import type { DynamicPromptsState } from 'features/dynamicPrompts/store/dynamicP
 import { selectDynamicPromptsSlice } from 'features/dynamicPrompts/store/dynamicPromptsSlice';
 import { getShouldProcessPrompt } from 'features/dynamicPrompts/util/getShouldProcessPrompt';
 import { getWildcardReferences } from 'features/dynamicPrompts/util/wildcards';
-import { SUPPORTS_REF_IMAGES_BASE_MODELS } from 'features/modelManagerV2/models';
+import { MODEL_BASE_TO_LONG_NAME, SUPPORTS_REF_IMAGES_BASE_MODELS } from 'features/modelManagerV2/models';
 import { $templates } from 'features/nodes/store/nodesSlice';
 import { selectNodesSlice } from 'features/nodes/store/selectors';
 import type { NodesState, Templates } from 'features/nodes/store/types';
@@ -46,6 +46,7 @@ import type { UpscaleState } from 'features/parameters/store/upscaleSlice';
 import { selectUpscaleSlice } from 'features/parameters/store/upscaleSlice';
 import { isFlux2KleinQwen3Compatible } from 'features/parameters/util/flux2Klein';
 import { getGridSize, getPidScale } from 'features/parameters/util/optimalDimension';
+import { getStandaloneComponentFilters } from 'features/parameters/util/standaloneComponents';
 import { selectActiveTab } from 'features/ui/store/uiSelectors';
 import type { TabName } from 'features/ui/store/uiTypes';
 import i18n from 'i18next';
@@ -364,6 +365,55 @@ const pushWanReasons = (
   }
 };
 
+/** FLUX.3 and Qwen-Image-2.1 */
+const pushStandaloneComponentReasons = (
+  model: MainOrExternalModelConfig | null | undefined,
+  params: ParamsState,
+  reasons: Reason[]
+) => {
+  if (!model || !getStandaloneComponentFilters(model.base)) {
+    return;
+  }
+  const name = MODEL_BASE_TO_LONG_NAME[model.base];
+  if (model.format !== 'diffusers') {
+    if (!params.standaloneVaeModel) {
+      reasons.push({ content: i18n.t('parameters.invoke.noStandaloneVaeModelSelected', { model: name }) });
+    }
+    if (!params.standaloneQwen3VLEncoderModel) {
+      reasons.push({ content: i18n.t('parameters.invoke.noStandaloneQwen3VLEncoderModelSelected', { model: name }) });
+    }
+  }
+  if (model.base === 'flux3' && model.variant === 'flux3_klein') {
+    // The distilled model samples without CFG, and its denoise node refuses a scale above 1
+    const scales = Array.isArray(params.cfgScale) ? params.cfgScale : [params.cfgScale];
+    if (scales.some((scale) => scale > 1)) {
+      reasons.push({ content: i18n.t('parameters.invoke.flux3KleinNoCfg') });
+    }
+  }
+};
+
+const pushStandaloneComponentBboxReasons = (
+  model: MainOrExternalModelConfig | null | undefined,
+  bbox: CanvasState['bbox'],
+  reasons: Reason[]
+) => {
+  if (!model || !getStandaloneComponentFilters(model.base)) {
+    return;
+  }
+  const isScaled = bbox.scaleMethod !== 'none';
+  const { width, height } = isScaled ? bbox.scaledSize : bbox.rect;
+  const multiple = getGridSize(model.base);
+  const name = MODEL_BASE_TO_LONG_NAME[model.base];
+  if (width % multiple !== 0) {
+    const key = isScaled ? 'modelIncompatibleScaledBboxWidth' : 'modelIncompatibleBboxWidth';
+    reasons.push({ content: i18n.t(`parameters.invoke.${key}`, { model: name, width, multiple }) });
+  }
+  if (height % multiple !== 0) {
+    const key = isScaled ? 'modelIncompatibleScaledBboxHeight' : 'modelIncompatibleBboxHeight';
+    reasons.push({ content: i18n.t(`parameters.invoke.${key}`, { model: name, height, multiple }) });
+  }
+};
+
 export const getReasonsWhyCannotEnqueueGenerateTab = (arg: {
   isConnected: boolean;
   model: MainOrExternalModelConfig | null | undefined;
@@ -581,6 +631,8 @@ export const getReasonsWhyCannotEnqueueGenerateTab = (arg: {
       }
     }
   }
+
+  pushStandaloneComponentReasons(model, params, reasons);
 
   if (model?.base === 'krea-2' && model.format !== 'diffusers') {
     // Non-diffusers Krea-2 (single-file checkpoint / GGUF) ships only the transformer, so a standalone
@@ -1217,6 +1269,8 @@ export const getReasonsWhyCannotEnqueueCanvasTab = (arg: {
     }
   }
 
+  pushStandaloneComponentBboxReasons(model, canvas.bbox, reasons);
+
   if (model?.base === 'ernie-image') {
     // ERNIE-Image requires bbox dimensions that are multiples of 16 (enforced by ernie_image_denoise).
     const { bbox } = canvas;
@@ -1418,6 +1472,8 @@ export const getReasonsWhyCannotEnqueueCanvasTab = (arg: {
       }
     }
   }
+
+  pushStandaloneComponentReasons(model, params, reasons);
 
   if (model?.base === 'krea-2' && model.format !== 'diffusers') {
     // Non-diffusers Krea-2 (single-file checkpoint / GGUF) ships only the transformer, so a standalone

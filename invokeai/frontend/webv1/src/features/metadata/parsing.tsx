@@ -82,6 +82,8 @@ import {
   setZImageSeedVarianceRandomizePercent,
   setZImageSeedVarianceStrength,
   setZImageShift,
+  standaloneQwen3VLEncoderModelSelected,
+  standaloneVaeModelSelected,
   t5EncoderModelSelected,
   vaeSelected,
   wanComponentSourceSelected,
@@ -150,6 +152,7 @@ import {
   zParameterSteps,
   zParameterStrength,
 } from 'features/parameters/types/parameterSchemas';
+import { getStandaloneComponentFilters } from 'features/parameters/util/standaloneComponents';
 import { toast } from 'features/toast/toast';
 import { selectActiveTab } from 'features/ui/store/uiSelectors';
 import { t } from 'i18next';
@@ -1626,6 +1629,8 @@ const BASES_WITH_DEDICATED_VAE_HANDLER: ReadonlySet<BaseModelType> = new Set([
   'flux2', // Flux2VAEModel  -> params.flux2VaeModel (Klein + [dev])
   'krea-2', // Krea2VAEModel  -> params.krea2VaeModel
   'anima', // AnimaVAEModel  -> params.animaVaeModel
+  'flux3', // StandaloneVAEModel -> params.standaloneVaeModel
+  'qwen-image-2-1', // StandaloneVAEModel -> params.standaloneVaeModel
 ]);
 
 //#region VAEModel
@@ -1873,6 +1878,64 @@ const Krea2Qwen3VlEncoderModel: SingleMetadataHandler<ModelIdentifierField> = {
   ),
 };
 //#endregion Krea2Qwen3VlEncoderModel
+
+//#region StandaloneVAEModel
+/** The component filters of the image's base, which must also be the selected base. */
+const getMetadataStandaloneComponentFilters = (metadata: unknown, store: AppStore) => {
+  const base = selectBase(store.getState());
+  assert(base && getMetadataModelBase(metadata) === base, 'The image was made with another base model');
+  const filters = getStandaloneComponentFilters(base);
+  assert(filters, `Base "${base}" has no standalone components`);
+  return filters;
+};
+
+const StandaloneVAEModel: SingleMetadataHandler<ModelIdentifierField> = {
+  [SingleMetadataKey]: true,
+  type: 'StandaloneVAEModel',
+  parse: async (metadata, store) => {
+    const { isVae } = getMetadataStandaloneComponentFilters(metadata, store);
+    return await parseVAEModelIdentifier({
+      raw: getProperty(metadata, 'vae'),
+      store,
+      isCompatible: isVae,
+      handlerType: 'StandaloneVAEModel',
+    });
+  },
+  recall: (value, store) => {
+    store.dispatch(standaloneVaeModelSelected(value));
+  },
+  i18nKey: 'metadata.vae',
+  LabelComponent: MetadataLabel,
+  ValueComponent: ({ value }: SingleMetadataValueProps<ModelIdentifierField>) => (
+    <MetadataPrimitiveValue value={`${value.name} (${value.base.toUpperCase()})`} />
+  ),
+};
+//#endregion StandaloneVAEModel
+
+//#region StandaloneQwen3VLEncoderModel
+const StandaloneQwen3VLEncoderModel: SingleMetadataHandler<ModelIdentifierField> = {
+  [SingleMetadataKey]: true,
+  type: 'StandaloneQwen3VLEncoderModel',
+  parse: async (metadata, store) => {
+    const { isEncoder } = getMetadataStandaloneComponentFilters(metadata, store);
+    return await parseModelIdentifierMatching({
+      raw: getProperty(metadata, 'qwen3_vl_encoder'),
+      store,
+      type: 'qwen3_vl_encoder',
+      isCompatible: isEncoder,
+      handlerType: 'StandaloneQwen3VLEncoderModel',
+    });
+  },
+  recall: (value, store) => {
+    store.dispatch(standaloneQwen3VLEncoderModelSelected(value));
+  },
+  i18nKey: 'metadata.krea2Qwen3VlEncoder',
+  LabelComponent: MetadataLabel,
+  ValueComponent: ({ value }: SingleMetadataValueProps<ModelIdentifierField>) => (
+    <MetadataPrimitiveValue value={`${value.name} (${value.base.toUpperCase()})`} />
+  ),
+};
+//#endregion StandaloneQwen3VLEncoderModel
 
 //#region Krea2SeedVarianceEnabled
 const Krea2SeedVarianceEnabled: SingleMetadataHandler<boolean> = {
@@ -2608,6 +2671,8 @@ export const ImageMetadataHandlers = {
   ZImageSeedVarianceRandomizePercent,
   Krea2VAEModel,
   Krea2Qwen3VlEncoderModel,
+  StandaloneVAEModel,
+  StandaloneQwen3VLEncoderModel,
   Krea2SeedVarianceEnabled,
   Krea2SeedVarianceStrength,
   Krea2SeedVarianceRandomizePercent,

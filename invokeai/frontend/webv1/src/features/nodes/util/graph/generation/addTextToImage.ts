@@ -29,6 +29,7 @@ export const addTextToImage = ({
   | 'sd3_l2i'
   | 'cogview4_l2i'
   | 'qwen_image_l2i'
+  | 'qwen_image_2_1_l2i'
   | 'z_image_l2i'
   | 'ernie_image_vae_decode'
   | 'anima_l2i'
@@ -53,6 +54,8 @@ export const addTextToImage = ({
     denoise.type === 'z_image_denoise' ||
     denoise.type === 'ernie_image_denoise' ||
     denoise.type === 'krea2_denoise' ||
+    denoise.type === 'flux3_denoise' ||
+    denoise.type === 'qwen_image_2_1_denoise' ||
     denoise.type === 'anima_denoise' ||
     denoise.type === 'wan_denoise'
   ) {

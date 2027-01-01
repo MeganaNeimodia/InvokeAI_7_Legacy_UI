@@ -1,6 +1,6 @@
 import { zModelIdentifierField } from 'features/nodes/types/common';
 import type { AnyModelConfig } from 'services/api/types';
-import { isKrea2Qwen3VLEncoderModelConfig } from 'services/api/types';
+import { isQwen3VL4bEncoderModelConfig } from 'services/api/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Mock model configs returned by selectors - these simulate what RTK Query provides
@@ -84,6 +84,15 @@ const mockKrea2Qwen3VlEncoder = {
   base: 'any' as const,
   type: 'qwen3_vl_encoder' as const,
   format: 'qwen3_vl_encoder' as const,
+  variant: 'qwen3_vl_4b' as const,
+};
+
+// Qwen-Image-2.1's encoder, whose embeddings are wider than Krea-2 expects.
+const mockQwen3Vl8bEncoder = {
+  ...mockKrea2Qwen3VlEncoder,
+  key: 'q3vl-8b-key',
+  name: 'Qwen3-VL 8B Encoder',
+  variant: 'qwen3_vl_8b' as const,
 };
 
 // MiniMax H3's truncated 32B conditioning encoder shares the qwen3_vl_encoder model type but
@@ -194,7 +203,7 @@ vi.mock('services/api/hooks/modelsByType', () => ({
   selectAnimaVAEModels: (state: unknown) => mockSelectAnimaVAEModels(state),
   selectAnimaCompatibleVAEModels: (state: unknown) => mockSelectAnimaCompatibleVAEModels(state),
   selectQwenImageVAEModels: (state: unknown) => mockSelectQwenImageVAEModels(state),
-  selectQwen3VLEncoderModels: (state: unknown) => mockSelectQwen3VLEncoderModels(state),
+  selectQwen3VL4bEncoderModels: (state: unknown) => mockSelectQwen3VLEncoderModels(state),
   selectZImageQwen3EncoderModels: (state: unknown) => mockSelectZImageQwen3EncoderModels(state),
   selectZImageDiffusersModels: (state: unknown) => mockSelectZImageDiffusersModels(state),
   selectFlux1VAEModels: (state: unknown) => mockSelectFlux1VAEModels(state),
@@ -211,7 +220,10 @@ const mockModelConfigsSelectById = mockSelectModelById;
 const mockSelectIndividualModelConfig = vi.fn((_state: unknown) => ({ data: undefined }) as { data: unknown });
 
 vi.mock('services/api/endpoints/models', () => ({
-  modelConfigsAdapterSelectors: { selectById: (data: unknown, key: string) => mockSelectModelById(data, key) },
+  modelConfigsAdapterSelectors: {
+    selectById: (data: unknown, key: string) => mockSelectModelById(data, key),
+    selectAll: () => [],
+  },
   modelsApi: {
     endpoints: {
       getModelConfig: { select: (_key: string) => (state: unknown) => mockSelectIndividualModelConfig(state) },
@@ -222,7 +234,7 @@ vi.mock('services/api/endpoints/models', () => ({
 
 vi.mock('services/api/types', async (importOriginal) => ({
   // Keep the real type guards (the Krea-2 encoder test below exercises the real
-  // isKrea2Qwen3VLEncoderModelConfig filtering) and stub only what the listener needs stubbed.
+  // isQwen3VL4bEncoderModelConfig filtering) and stub only what the listener needs stubbed.
   ...(await importOriginal<Record<string, unknown>>()),
   isFluxKontextModelConfig: vi.fn(() => false),
   isFluxReduxModelConfig: vi.fn(() => false),
@@ -647,12 +659,13 @@ describe('modelSelected listener - Krea-2 defaulting', () => {
     expect(encoderDispatch!.payload).toMatchObject({ key: mockKrea2Qwen3VlEncoder.key, type: 'qwen3_vl_encoder' });
   });
 
-  it('never auto-selects the MiniMax H3 truncated encoder for Krea-2', () => {
-    // The production selector is built from isKrea2Qwen3VLEncoderModelConfig; feed the mock
+  it('never auto-selects the 8B or the MiniMax H3 truncated encoder for Krea-2', () => {
+    // The production selector is built from isQwen3VL4bEncoderModelConfig; feed the mock
     // through the REAL guard so this test exercises the actual filtering, not the mock.
-    const installed = [mockKrea2Qwen3VlEncoder, mockMiniMaxH3TruncatedEncoder] as unknown as AnyModelConfig[];
+    const unusable = [mockQwen3Vl8bEncoder, mockMiniMaxH3TruncatedEncoder] as unknown as AnyModelConfig[];
+    const installed = [...unusable, mockKrea2Qwen3VlEncoder as unknown as AnyModelConfig];
     mockSelectQwen3VLEncoderModels.mockReturnValue(
-      installed.filter(isKrea2Qwen3VLEncoderModelConfig) as unknown as (typeof mockKrea2Qwen3VlEncoder)[]
+      installed.filter(isQwen3VL4bEncoderModelConfig) as unknown as (typeof mockKrea2Qwen3VlEncoder)[]
     );
 
     const state = buildMockState({ model: mockFluxMainModel });
@@ -665,12 +678,11 @@ describe('modelSelected listener - Krea-2 defaulting', () => {
     expect(encoderDispatch).toBeDefined();
     expect(encoderDispatch!.payload).toMatchObject({ key: mockKrea2Qwen3VlEncoder.key });
 
-    // With ONLY the H3 encoder installed, the guard filters it out entirely - Krea-2 must not
-    // auto-select it even when nothing else is available.
+    // With ONLY those two installed, the guard filters them out entirely - Krea-2 must not
+    // auto-select them even when nothing else is available.
     dispatched.length = 0;
-    const onlyH3 = [mockMiniMaxH3TruncatedEncoder] as unknown as AnyModelConfig[];
     mockSelectQwen3VLEncoderModels.mockReturnValue(
-      onlyH3.filter(isKrea2Qwen3VLEncoderModelConfig) as unknown as (typeof mockKrea2Qwen3VlEncoder)[]
+      unusable.filter(isQwen3VL4bEncoderModelConfig) as unknown as (typeof mockKrea2Qwen3VlEncoder)[]
     );
     capturedEffect!(modelSelected(zParameterModel.parse(mockKrea2MainModel)), {
       getState: () => state,
@@ -760,6 +772,7 @@ describe('modelSelected listener - Krea-2 defaulting', () => {
       base: 'any',
       type: 'qwen3_vl_encoder',
       format: 'qwen3_vl_encoder',
+      variant: 'qwen3_vl_4b',
     } as const;
     mockSelectQwenImageVAEModels.mockReturnValue([existingVae]);
     mockSelectQwen3VLEncoderModels.mockReturnValue([existingEncoder]);

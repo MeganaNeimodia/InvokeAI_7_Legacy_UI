@@ -56,6 +56,14 @@ describe('getGridSize', () => {
     expect(getGridSize('cogview4')).toBe(32);
   });
 
+  it('returns 16 for flux3', () => {
+    expect(getGridSize('flux3')).toBe(16);
+  });
+
+  it('returns 32 for qwen-image-2-1', () => {
+    expect(getGridSize('qwen-image-2-1')).toBe(32);
+  });
+
   it('returns 8 for sd-1', () => {
     expect(getGridSize('sd-1')).toBe(8);
   });

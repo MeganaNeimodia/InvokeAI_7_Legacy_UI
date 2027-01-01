@@ -435,5 +435,7 @@ export const SUPPORTS_NEGATIVE_PROMPT_BASE_MODELS: BaseModelType[] = [
   'z-image',
   'anima',
   'krea-2',
+  'flux3',
+  'qwen-image-2-1',
   'wan',
 ];

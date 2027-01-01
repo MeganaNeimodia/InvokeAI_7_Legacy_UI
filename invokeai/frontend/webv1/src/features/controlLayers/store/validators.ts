@@ -65,7 +65,7 @@ export const getRegionalGuidanceWarnings = (
   }
 
   if (model) {
-    if (model.base === 'sd-3' || model.base === 'sd-2') {
+    if (model.base === 'sd-3' || model.base === 'sd-2' || model.base === 'flux3' || model.base === 'qwen-image-2-1') {
       // Unsupported model architecture
       warnings.push(WARNINGS.UNSUPPORTED_MODEL);
       return warnings;

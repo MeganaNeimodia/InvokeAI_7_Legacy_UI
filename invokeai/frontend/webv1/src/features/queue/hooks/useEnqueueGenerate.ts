@@ -15,10 +15,12 @@ import { buildAnimaGraph } from 'features/nodes/util/graph/generation/buildAnima
 import { buildCogView4Graph } from 'features/nodes/util/graph/generation/buildCogView4Graph';
 import { buildErnieImageGraph } from 'features/nodes/util/graph/generation/buildErnieImageGraph';
 import { buildExternalGraph } from 'features/nodes/util/graph/generation/buildExternalGraph';
+import { buildFlux3Graph } from 'features/nodes/util/graph/generation/buildFlux3Graph';
 import { buildFLUXGraph } from 'features/nodes/util/graph/generation/buildFLUXGraph';
 import { buildIdeogram4Graph } from 'features/nodes/util/graph/generation/buildIdeogram4Graph';
 import { buildKrea2Graph } from 'features/nodes/util/graph/generation/buildKrea2Graph';
 import { buildMiniMaxH3Graph } from 'features/nodes/util/graph/generation/buildMiniMaxH3Graph';
+import { buildQwenImage21Graph } from 'features/nodes/util/graph/generation/buildQwenImage21Graph';
 import { buildQwenImageGraph } from 'features/nodes/util/graph/generation/buildQwenImageGraph';
 import { buildSD1Graph } from 'features/nodes/util/graph/generation/buildSD1Graph';
 import { buildSD3Graph } from 'features/nodes/util/graph/generation/buildSD3Graph';
@@ -71,6 +73,10 @@ const enqueueGenerate = async (store: AppStore, prepend: boolean) => {
         return await buildErnieImageGraph(graphBuilderArg);
       case 'krea-2':
         return await buildKrea2Graph(graphBuilderArg);
+      case 'flux3':
+        return await buildFlux3Graph(graphBuilderArg);
+      case 'qwen-image-2-1':
+        return await buildQwenImage21Graph(graphBuilderArg);
       case 'ideogram-4':
         return await buildIdeogram4Graph(graphBuilderArg);
       case 'external':

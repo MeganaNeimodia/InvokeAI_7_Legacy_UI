@@ -10,7 +10,7 @@ import {
 import { zModelIdentifierField } from 'features/nodes/types/common';
 import { memo, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useAnimaVAEModels, useQwen3VLEncoderModels, useQwenImageVAEModels } from 'services/api/hooks/modelsByType';
+import { useAnimaVAEModels, useQwen3VL4bEncoderModels, useQwenImageVAEModels } from 'services/api/hooks/modelsByType';
 import type { Qwen3VLEncoderModelConfig, VAEModelConfig } from 'services/api/types';
 
 /**
@@ -68,7 +68,7 @@ const ParamKrea2Qwen3VlEncoderModelSelect = memo(() => {
   const dispatch = useAppDispatch();
   const { t } = useTranslation();
   const krea2Qwen3VlEncoderModel = useAppSelector(selectKrea2Qwen3VlEncoderModel);
-  const [modelConfigs, { isLoading }] = useQwen3VLEncoderModels();
+  const [modelConfigs, { isLoading }] = useQwen3VL4bEncoderModels();
 
   const _onChange = useCallback(
     (model: Qwen3VLEncoderModelConfig | null) => {

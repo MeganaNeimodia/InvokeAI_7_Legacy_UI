@@ -21,6 +21,8 @@ describe('shouldShowStandardScheduler', () => {
     'ernie-image',
     'anima',
     'krea-2',
+    'flux3',
+    'qwen-image-2-1',
     'ideogram-4',
   ] as const)('hides the standard scheduler for %s', (base) => {
     expect(shouldShowStandardScheduler(base)).toBe(false);

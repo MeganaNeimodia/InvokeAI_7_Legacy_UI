@@ -44,6 +44,7 @@ The 7.x backend reads all 40 blocks of Anima 2.9B, where 6.14 assumed 28 and pro
 
 ## More changes
 
+- **FLUX.3 and Qwen-Image-2.1:** text-to-image with LoRAs. The matching VAE and text encoder are picked for you.
 - **Vector layers:** draw and edit paths on the canvas. InvokeAI 6.14.3 introduced this, but the copy of the old interface shipped with 7.0.1 lacked it. The original work is by Valeri Che.
 - **AMD graphics on Windows:** AMD's MIOpen library can't compile BatchNorm kernels there, which broke filters such as Normal Map and the LaMa infill. Inference now uses PyTorch's own kernel, and LaMa runs on the CPU.
 - **Accounts and login:** the 7.0.2 server uses usernames and rejects the fields the old interface sent. Login, first setup, user management and profiles work again.
@@ -70,6 +71,8 @@ One 1024 × 1024 image on a Ryzen AI Max+ 388 with Radeon 8060S and 32 GB of gra
 | Z-Image Turbo, already loaded | 8 | ~0:25 |
 | SDXL with depth control, already loaded | 30 | 0:32 |
 | SDXL | 30 | 0:36 |
+| Qwen-Image-2.1 Turbo | 8 | 1:06 |
+| FLUX.3 Klein | 16 | 1:12 |
 | Krea-2 Turbo with depth control | 8 | 1:38 |
 | Anima 2.9B | 30 | 2:00 |
 | Anima 3.8B | 30 | ~2:10 |
@@ -78,13 +81,13 @@ One 1024 × 1024 image on a Ryzen AI Max+ 388 with Radeon 8060S and 32 GB of gra
 | Qwen Image 2512, ControlNet Union | 20 | ~5:05 |
 | FLUX.2 [dev] with depth control | 20 | ~8:20 |
 
-Single runs on mains power. Times marked ~ are estimates: those tests ran on battery, and the times are reduced by about 40%. Two of them were repeated on mains power and took 25% and 37% less. Unless noted, times include loading whatever was not in memory yet. FLUX.2, Qwen Image and Krea-2 used Q4_K_M files.
+Single runs on mains power. Times marked ~ are estimates: those tests ran on battery, and the times are reduced by about 40%. Two of them were repeated on mains power and took 25% and 37% less. Unless noted, times include loading whatever was not in memory yet. FLUX.2, Qwen Image 2512 and Krea-2 used Q4_K_M files, FLUX.3 a Q8_0 file and Qwen-Image-2.1 an int8 file.
 
-Not tested on a GPU yet: vector layers, outpainting with the new controls, and inpainting with the FLUX.2 or Krea-2 controls.
+Not tested on a GPU yet: vector layers, LoRAs with FLUX.3 and Qwen-Image-2.1, outpainting with the new controls, and inpainting with the FLUX.2 or Krea-2 controls.
 
 ## What still needs the new interface
 
-The old interface lists these models but can't generate with them: **FLUX.3, MOSS-Image, MiniMax H3-Image, LTX-2 and Qwen-Image-2.1**. Start with `--web-new` to use them.
+The old interface lists these models but can't generate with them: **MOSS-Image, MiniMax H3-Image and LTX-2**. **FLUX.3 and Qwen-Image-2.1** make images from text, but image-to-image, inpainting, reference images and regional guidance aren't available for them. Start with `--web-new` for all of this.
 
 ## Install
 

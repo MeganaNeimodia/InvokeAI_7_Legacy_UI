@@ -1309,3 +1309,46 @@ describe('parseMetadataDatum', () => {
     expect(data.error).toBeInstanceOf(Error);
   });
 });
+
+describe('standalone component recall', () => {
+  const main = (base: string) => ({ ...fakeModel('main', base), key: 'main-key' });
+
+  it.each([
+    { base: 'flux3', vaeBase: 'flux2', variant: 'qwen3_vl_4b' },
+    { base: 'qwen-image-2-1', vaeBase: 'qwen-image-2-1', variant: 'qwen3_vl_8b' },
+  ])('recalls the VAE and encoder of a $base image', async ({ base, vaeBase, variant }) => {
+    currentBase = base;
+    const vae = fakeModel('vae', vaeBase);
+    const encoder = fakeModel('qwen3_vl_encoder', 'any', { variant });
+    modelRegistry = { [vae.key]: vae, [encoder.key]: encoder };
+    const metadata = { model: main(base), vae, qwen3_vl_encoder: encoder };
+
+    expect((await ImageMetadataHandlers.StandaloneVAEModel.parse(metadata, makeStore())).key).toBe(vae.key);
+    expect((await ImageMetadataHandlers.StandaloneQwen3VLEncoderModel.parse(metadata, makeStore())).key).toBe(
+      encoder.key
+    );
+    // The generic handler would write the VAE to a param these models do not read
+    await expect(ImageMetadataHandlers.VAEModel.parse(metadata, makeStore())).rejects.toThrow();
+  });
+
+  it('refuses components from an image of another base', async () => {
+    currentBase = 'flux3';
+    const vae = fakeModel('vae', 'flux2');
+    modelRegistry = { [vae.key]: vae };
+    await expect(
+      ImageMetadataHandlers.StandaloneVAEModel.parse({ model: main('flux2'), vae }, makeStore())
+    ).rejects.toThrow();
+  });
+
+  it('refuses an encoder of the wrong size', async () => {
+    currentBase = 'flux3';
+    const encoder = fakeModel('qwen3_vl_encoder', 'any', { variant: 'qwen3_vl_8b' });
+    modelRegistry = { [encoder.key]: encoder };
+    await expect(
+      ImageMetadataHandlers.StandaloneQwen3VLEncoderModel.parse(
+        { model: main('flux3'), qwen3_vl_encoder: encoder },
+        makeStore()
+      )
+    ).rejects.toThrow();
+  });
+});

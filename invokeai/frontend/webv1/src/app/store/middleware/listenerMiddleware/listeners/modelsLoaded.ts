@@ -53,10 +53,10 @@ import {
   isFlux1VAEModelConfig,
   isFluxReduxModelConfig,
   isIPAdapterModelConfig,
-  isKrea2Qwen3VLEncoderModelConfig,
   isLoRAModelConfig,
   isNonFluxVAEModelConfig,
   isNonRefinerMainModelConfig,
+  isQwen3VL4bEncoderModelConfig,
   isQwenImageVAEModelConfig,
   isRefinerMainModelModelConfig,
   isSpandrelImageToImageModelConfig,
@@ -67,6 +67,7 @@ import type { JsonObject } from 'type-fest';
 
 import { getAnimaComponentUpdates } from './animaComponentSync';
 import { getKrea2ComponentUpdates } from './krea2ComponentSync';
+import { syncStandaloneComponents } from './standaloneComponentSync';
 
 const log = logger('models');
 
@@ -94,6 +95,7 @@ export const addModelsLoadedListener = (startAppListening: AppStartListening) =>
 
       handleMainModels(models, state, dispatch, log);
       handleKrea2Components(models, state, dispatch, log);
+      handleStandaloneComponents(models, state, dispatch, log);
       handleMiniMaxH3Overrides(models, state, dispatch, log);
       handleAnimaComponents(models, state, dispatch, log);
       handleRefinerModels(models, state, dispatch, log);
@@ -127,7 +129,7 @@ export const handleKrea2Components: ModelHandler = (models, state, dispatch) => 
     selectedEncoder: state.params.krea2Qwen3VlEncoderModel,
     availableQwenImageVaes: models.filter((model) => isQwenImageVAEModelConfig(model)),
     availableAnimaVaes: models.filter((model) => isAnimaVAEModelConfig(model)),
-    availableEncoders: models.filter(isKrea2Qwen3VLEncoderModelConfig),
+    availableEncoders: models.filter(isQwen3VL4bEncoderModelConfig),
   });
   if ('vae' in updates) {
     dispatch(krea2VaeModelSelected(updates.vae ? zModelIdentifierField.parse(updates.vae) : null));
@@ -135,6 +137,15 @@ export const handleKrea2Components: ModelHandler = (models, state, dispatch) => 
   if ('encoder' in updates) {
     dispatch(krea2Qwen3VlEncoderModelSelected(updates.encoder ? zModelIdentifierField.parse(updates.encoder) : null));
   }
+};
+
+const handleStandaloneComponents: ModelHandler = (models, state, dispatch) => {
+  const { model } = state.params;
+  if (!model) {
+    return;
+  }
+  const format = models.find(({ key }) => key === model.key)?.format;
+  syncStandaloneComponents({ base: model.base, format, isModelChange: false, models, params: state.params, dispatch });
 };
 
 const handleMiniMaxH3Overrides: ModelHandler = (models, state, dispatch) => {

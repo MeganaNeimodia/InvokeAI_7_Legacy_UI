@@ -28,7 +28,6 @@ import {
   isFluxReduxModelConfig,
   isGemma2EncoderModelConfig,
   isIPAdapterModelConfig,
-  isKrea2Qwen3VLEncoderModelConfig,
   isLLaVAModelConfig,
   isLoRAModelConfig,
   isMainOrExternalModelConfig,
@@ -37,6 +36,8 @@ import {
   isMistralEncoderModelConfig,
   isPiDDecoderModelConfig,
   isQwen3EncoderModelConfig,
+  isQwen3VL4bEncoderModelConfig,
+  isQwen3VLEncoderModelConfig,
   isQwenImageDiffusersMainModelConfig,
   isQwenImageVAEModelConfig,
   isQwenVLEncoderModelConfig,
@@ -132,7 +133,8 @@ export const useQwenImageVAEModels = () => buildModelsHook(isQwenImageVAEModelCo
 export const useQwenVLEncoderModels = () => buildModelsHook(isQwenVLEncoderModelConfig)();
 export const useQwen3EncoderModels = () => buildModelsHook(isQwen3EncoderModelConfig)();
 export const useZImageQwen3EncoderModels = () => buildModelsHook(isZImageQwen3EncoderModelConfig)();
-export const useQwen3VLEncoderModels = () => buildModelsHook(isKrea2Qwen3VLEncoderModelConfig)();
+export const useQwen3VLEncoderModels = () => buildModelsHook(isQwen3VLEncoderModelConfig)();
+export const useQwen3VL4bEncoderModels = () => buildModelsHook(isQwen3VL4bEncoderModelConfig)();
 export const useWanDiffusersModels = () => buildModelsHook(isWanDiffusersMainModelConfig)();
 export const useWanSingleFileLowNoiseModels = () => buildModelsHook(isWanLowNoisePartnerOption)();
 export const useWanVAEModels = () => buildModelsHook(isWanVAEModelConfig)();
@@ -196,9 +198,9 @@ export const selectFlux2DevDiffusersModels = buildModelsSelector(isFlux2DevDiffu
 export const selectFlux1VAEModels = buildModelsSelector(isFlux1VAEModelConfig);
 export const selectAnimaVAEModels = buildModelsSelector(isAnimaVAEModelConfig);
 export const selectAnimaCompatibleVAEModels = buildModelsSelector(isAnimaCompatibleVAEModelConfig);
-// Krea-2-scoped: its consumers (modelSelected Krea-2 component updates) must never auto-select
-// the MiniMax H3 truncated encoders, which share the model type.
-export const selectQwen3VLEncoderModels = buildModelsSelector(isKrea2Qwen3VLEncoderModelConfig);
+// Its consumers (modelSelected Krea-2 component updates) must never auto-select the 8B or MiniMax H3 encoders, which
+// share the model type.
+export const selectQwen3VL4bEncoderModels = buildModelsSelector(isQwen3VL4bEncoderModelConfig);
 export const selectWanDiffusersModels = buildModelsSelector(isWanDiffusersMainModelConfig);
 export const selectWanVAEModels = buildModelsSelector(isWanVAEModelConfig);
 export const selectWanT5EncoderModels = buildModelsSelector(isWanT5EncoderModelConfig);

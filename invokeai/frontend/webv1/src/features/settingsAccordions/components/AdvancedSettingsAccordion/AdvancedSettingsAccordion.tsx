@@ -4,6 +4,7 @@ import { skipToken } from '@reduxjs/toolkit/query';
 import { createMemoizedSelector } from 'app/store/createMemoizedSelector';
 import { useAppSelector } from 'app/store/storeHooks';
 import {
+  selectBase,
   selectIsAnima,
   selectIsErnieImage,
   selectIsExternal,
@@ -39,6 +40,7 @@ import ParamKrea2ModelSelects from 'features/parameters/components/Advanced/Para
 import ParamMiniMaxH3ModelSelects from 'features/parameters/components/Advanced/ParamMiniMaxH3ModelSelects';
 import ParamQwenImageComponentSourceSelect from 'features/parameters/components/Advanced/ParamQwenImageComponentSourceSelect';
 import ParamQwenImageQuantization from 'features/parameters/components/Advanced/ParamQwenImageQuantization';
+import ParamStandaloneComponentSelects from 'features/parameters/components/Advanced/ParamStandaloneComponentSelects';
 import ParamT5EncoderModelSelect from 'features/parameters/components/Advanced/ParamT5EncoderModelSelect';
 import ParamWanModelSelects from 'features/parameters/components/Advanced/ParamWanModelSelects';
 import ParamZImageQwen3VaeModelSelect from 'features/parameters/components/Advanced/ParamZImageQwen3VaeModelSelect';
@@ -53,6 +55,7 @@ import ParamColorCompensation from 'features/parameters/components/VAEModel/Para
 import ParamFLUXVAEModelSelect from 'features/parameters/components/VAEModel/ParamFLUXVAEModelSelect';
 import ParamVAEModelSelect from 'features/parameters/components/VAEModel/ParamVAEModelSelect';
 import ParamVAEPrecision from 'features/parameters/components/VAEModel/ParamVAEPrecision';
+import { getStandaloneComponentFilters } from 'features/parameters/util/standaloneComponents';
 import { useStandaloneAccordionToggle } from 'features/settingsAccordions/hooks/useStandaloneAccordionToggle';
 import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -82,6 +85,7 @@ export const AdvancedSettingsAccordion = memo(() => {
   const isKrea2 = useAppSelector(selectIsKrea2);
   const isWan = useAppSelector(selectIsWan);
   const isMiniMaxH3 = useAppSelector(selectIsMiniMaxH3);
+  const hasStandaloneComponents = getStandaloneComponentFilters(useAppSelector(selectBase)) !== null;
 
   const selectBadges = useMemo(
     () =>
@@ -100,7 +104,7 @@ export const AdvancedSettingsAccordion = memo(() => {
             }
             // Ideogram 4 and Krea-2 hide the VAE / clip skip / CFG rescale / seamless controls (they don't
             // apply), so they must not advertise stale badges for them either.
-          } else if (!isFlux2 && !isKrea2 && !isIdeogram4) {
+          } else if (!isFlux2 && !isKrea2 && !isIdeogram4 && !getStandaloneComponentFilters(params.model?.base)) {
             if (vaeConfig) {
               let vaeBadge = vaeConfig.name;
               if (params.vaePrecision === 'fp16') {
@@ -143,12 +147,20 @@ export const AdvancedSettingsAccordion = memo(() => {
   return (
     <StandaloneAccordion label={t('accordions.advanced.title')} badges={badges} isOpen={isOpen} onToggle={onToggle}>
       <Flex gap={4} alignItems="center" p={4} flexDir="column" data-testid="advanced-settings-accordion">
-        {!isZImage && !isAnima && !isFlux2 && !isQwenImage && !isErnieImage && !isKrea2 && !isWan && !isIdeogram4 && (
-          <Flex gap={4} w="full">
-            {isFLUX ? <ParamFLUXVAEModelSelect /> : <ParamVAEModelSelect />}
-            {!isFLUX && !isSD3 && <ParamVAEPrecision />}
-          </Flex>
-        )}
+        {!isZImage &&
+          !isAnima &&
+          !isFlux2 &&
+          !isQwenImage &&
+          !isErnieImage &&
+          !isKrea2 &&
+          !isWan &&
+          !isIdeogram4 &&
+          !hasStandaloneComponents && (
+            <Flex gap={4} w="full">
+              {isFLUX ? <ParamFLUXVAEModelSelect /> : <ParamVAEModelSelect />}
+              {!isFLUX && !isSD3 && <ParamVAEPrecision />}
+            </Flex>
+          )}
         {!isFLUX &&
           !isFlux2 &&
           !isSD3 &&
@@ -158,7 +170,8 @@ export const AdvancedSettingsAccordion = memo(() => {
           !isErnieImage &&
           !isKrea2 &&
           !isWan &&
-          !isIdeogram4 && (
+          !isIdeogram4 &&
+          !hasStandaloneComponents && (
             <>
               <FormControlGroup formLabelProps={formLabelProps}>
                 <ParamClipSkip />
@@ -227,6 +240,11 @@ export const AdvancedSettingsAccordion = memo(() => {
         {isKrea2 && (
           <FormControlGroup>
             <ParamKrea2ModelSelects />
+          </FormControlGroup>
+        )}
+        {hasStandaloneComponents && (
+          <FormControlGroup>
+            <ParamStandaloneComponentSelects />
           </FormControlGroup>
         )}
         {isWan && (

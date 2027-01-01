@@ -85,6 +85,8 @@ export const IMAGE_METADATA_ACTION_HANDLERS: ImageMetadataActionHandler[] = [
   ImageMetadataHandlers.MiniMaxH3TextEncoderModel,
   ImageMetadataHandlers.Krea2VAEModel,
   ImageMetadataHandlers.Krea2Qwen3VlEncoderModel,
+  ImageMetadataHandlers.StandaloneVAEModel,
+  ImageMetadataHandlers.StandaloneQwen3VLEncoderModel,
   ImageMetadataHandlers.Krea2SeedVarianceEnabled,
   ImageMetadataHandlers.Krea2SeedVarianceStrength,
   ImageMetadataHandlers.Krea2SeedVarianceRandomizePercent,

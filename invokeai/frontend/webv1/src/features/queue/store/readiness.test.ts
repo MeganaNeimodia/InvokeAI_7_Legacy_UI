@@ -1207,3 +1207,61 @@ describe('unresolved wildcards', () => {
     expect(check(['a {dog'], error)).toEqual([false, false]);
   });
 });
+
+describe('readiness checks – FLUX.3 and Qwen-Image-2.1', () => {
+  const picks = { standaloneVaeModel: { key: 'vae' }, standaloneQwen3VLEncoderModel: { key: 'encoder' } };
+  const mainModel = (base: string, over = {}) =>
+    ({
+      key: 'main',
+      name: 'main',
+      type: 'main',
+      format: 'gguf_quantized',
+      base,
+      ...over,
+    }) as unknown as MainModelConfig;
+  const generateReasons = (model: MainModelConfig, params: object) => {
+    const arg = buildGenerateTabArg({ model });
+    return getReasonsWhyCannotEnqueueGenerateTab({ ...arg, params: { ...arg.params, cfgScale: 1, ...params } }).map(
+      ({ content }) => content
+    );
+  };
+  const canvasReasons = (model: MainModelConfig, params: object, size: { width: number; height: number }) => {
+    const arg = buildCanvasTabArg({ model });
+    return getReasonsWhyCannotEnqueueCanvasTab({
+      ...arg,
+      params: { ...arg.params, cfgScale: 1, ...params },
+      canvas: { ...arg.canvas, bbox: { ...arg.canvas.bbox, rect: size } },
+    } as never).map(({ content }) => content);
+  };
+
+  it.each(['flux3', 'qwen-image-2-1'])('requires a VAE and an encoder for a non-Diffusers %s model', (base) => {
+    const missing = [
+      'parameters.invoke.noStandaloneVaeModelSelected',
+      'parameters.invoke.noStandaloneQwen3VLEncoderModelSelected',
+    ];
+    const size = { width: 1024, height: 1024 };
+    expect(generateReasons(mainModel(base), {})).toEqual(expect.arrayContaining(missing));
+    expect(canvasReasons(mainModel(base), {}, size)).toEqual(expect.arrayContaining(missing));
+    expect(generateReasons(mainModel(base), picks)).toEqual([]);
+    expect(canvasReasons(mainModel(base), picks, size)).toEqual([]);
+    expect(generateReasons(mainModel(base, { format: 'diffusers' }), {})).toEqual([]);
+  });
+
+  it('blocks CFG on the distilled FLUX.3 Klein only', () => {
+    const reason = 'parameters.invoke.flux3KleinNoCfg';
+    const klein = mainModel('flux3', { variant: 'flux3_klein' });
+    expect(generateReasons(klein, { ...picks, cfgScale: 3.5 })).toEqual([reason]);
+    expect(generateReasons(klein, { ...picks, cfgScale: [1, 2] })).toEqual([reason]);
+    expect(generateReasons(mainModel('flux3', { variant: 'flux3_klein_base' }), { ...picks, cfgScale: 3.5 })).toEqual(
+      []
+    );
+  });
+
+  it('holds the canvas bbox to the grid of each model', () => {
+    const size = { width: 1040, height: 1024 };
+    expect(canvasReasons(mainModel('flux3'), picks, size)).toEqual([]);
+    expect(canvasReasons(mainModel('qwen-image-2-1'), picks, size)).toEqual([
+      'parameters.invoke.modelIncompatibleBboxWidth',
+    ]);
+  });
+});

@@ -73,7 +73,7 @@ import {
   selectAnimaVAEModels,
   selectFlux1VAEModels,
   selectGlobalRefImageModels,
-  selectQwen3VLEncoderModels,
+  selectQwen3VL4bEncoderModels,
   selectQwenImageDiffusersModels,
   selectQwenImageVAEModels,
   selectQwenVLEncoderModels,
@@ -93,6 +93,7 @@ import {
 } from 'services/api/types';
 
 import { getKrea2ComponentUpdates } from './krea2ComponentSync';
+import { syncStandaloneComponents } from './standaloneComponentSync';
 
 const log = logger('models');
 
@@ -400,7 +401,7 @@ export const addModelSelectedListener = (startAppListening: AppStartListening) =
               selectedEncoder: krea2Qwen3VlEncoderModel,
               availableQwenImageVaes: selectQwenImageVAEModels(state),
               availableAnimaVaes: selectAnimaVAEModels(state),
-              availableEncoders: selectQwen3VLEncoderModels(state),
+              availableEncoders: selectQwen3VL4bEncoderModels(state),
             });
             if ('vae' in updates) {
               dispatch(krea2VaeModelSelected(updates.vae ? zModelIdentifierField.parse(updates.vae) : null));
@@ -419,7 +420,7 @@ export const addModelSelectedListener = (startAppListening: AppStartListening) =
               selectedEncoder: krea2Qwen3VlEncoderModel,
               availableQwenImageVaes: selectQwenImageVAEModels(state),
               availableAnimaVaes: selectAnimaVAEModels(state),
-              availableEncoders: selectQwen3VLEncoderModels(state),
+              availableEncoders: selectQwen3VL4bEncoderModels(state),
             });
             if ('vae' in updates) {
               dispatch(krea2VaeModelSelected(updates.vae ? zModelIdentifierField.parse(updates.vae) : null));
@@ -871,7 +872,7 @@ export const addModelSelectedListener = (startAppListening: AppStartListening) =
             selectedEncoder: krea2Qwen3VlEncoderModel,
             availableQwenImageVaes: selectQwenImageVAEModels(state),
             availableAnimaVaes: selectAnimaVAEModels(state),
-            availableEncoders: selectQwen3VLEncoderModels(state),
+            availableEncoders: selectQwen3VL4bEncoderModels(state),
           });
           if ('vae' in updates) {
             dispatch(krea2VaeModelSelected(updates.vae ? zModelIdentifierField.parse(updates.vae) : null));
@@ -882,6 +883,19 @@ export const addModelSelectedListener = (startAppListening: AppStartListening) =
             );
           }
         }
+      }
+
+      // FLUX.3 and Qwen-Image-2.1 share the standalone component slots; every other base leaves them empty
+      if (newModel.key !== state.params.model?.key) {
+        const { data: modelConfigs } = selectModelConfigsQuery(state);
+        syncStandaloneComponents({
+          base: newBase,
+          format: modelConfigs && modelConfigsAdapterSelectors.selectById(modelConfigs, newModel.key)?.format,
+          isModelChange: true,
+          models: modelConfigs ? modelConfigsAdapterSelectors.selectAll(modelConfigs) : [],
+          params: state.params,
+          dispatch,
+        });
       }
 
       // Handle Z-Image model changes within the same base (variant may change between turbo/zbase)

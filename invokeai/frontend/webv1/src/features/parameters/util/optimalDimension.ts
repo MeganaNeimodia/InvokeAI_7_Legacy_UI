@@ -91,8 +91,8 @@ export const isInSDXLTrainingDimensions = (width: number, height: number): boole
 /**
  * Gets the grid size for a given base model. For Flux, the grid size is 16, otherwise it is 8.
  * - sd-1, sd-2, sdxl, anima: 8
- * - flux, sd-3, qwen-image, z-image, ernie-image, wan: 16
- * - cogview4: 32
+ * - flux, flux3, sd-3, qwen-image, z-image, ernie-image, wan: 16
+ * - cogview4, qwen-image-2-1: 32
  * - default: 8
  *
  * Wan 2.2's transformer has ``patch_size=(1, 2, 2)``: it patch-embeds with
@@ -111,6 +111,7 @@ export const getGridSize = (base?: BaseModelType | null, pidScale = 1): number =
   let gridSize: number;
   switch (base) {
     case 'cogview4':
+    case 'qwen-image-2-1':
       gridSize = 32;
       break;
     case 'minimax-h3':
@@ -124,6 +125,7 @@ export const getGridSize = (base?: BaseModelType | null, pidScale = 1): number =
       break;
     case 'flux':
     case 'flux2':
+    case 'flux3':
     case 'sd-3':
     case 'qwen-image':
     case 'wan':
