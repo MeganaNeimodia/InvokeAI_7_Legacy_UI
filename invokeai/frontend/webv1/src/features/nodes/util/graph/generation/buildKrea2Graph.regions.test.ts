@@ -62,6 +62,7 @@ vi.mock('features/controlLayers/store/selectors', () => ({
   selectCanvasMetadata: vi.fn(() => ({})),
   selectCanvasSlice: vi.fn(() => ({
     bbox: { rect: { x: 0, y: 0, width: 1024, height: 1024 } },
+    controlLayers: { entities: [] },
     regionalGuidance: { entities: regions },
   })),
 }));

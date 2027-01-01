@@ -85,6 +85,8 @@ Merge release tags only, never `main`. Replace `v7.0.3` with the new tag and `v7
 | --- | --- |
 | Old interface, with usernames, newer model types and the second text encoder of Anima-3.8B | `invokeai/frontend/webv1` |
 | Vector layers and path editing in the old interface, from upstream commit `6b6bdbd8b6` (6.14.3) | `invokeai/frontend/webv1/src/features/controlLayers` |
+| Wildcards in prompts (`__name__`) in the old interface | `invokeai/frontend/webv1/src/features/dynamicPrompts` |
+| Control layers for FLUX.2 [dev], Qwen Image and Krea-2 in the old interface | `invokeai/frontend/webv1/src/features/controlLayers/store`, `invokeai/frontend/webv1/src/features/nodes/util/graph/generation/addControlAdapters.ts` |
 | Interface switch | `invokeai/frontend/cli/arg_parser.py`, `invokeai/app/api/frontend.py`, `invokeai/app/api_app.py` |
 | Packaging | `pyproject.toml`, `scripts/build_wheel.sh`, `Makefile`, `.gitignore` |
 | BatchNorm on Windows + ROCm ([ROCm/TheRock#9206](https://github.com/ROCm/TheRock/issues/9206)) | `invokeai/backend/util/rocm_batch_norm.py`, `invokeai/app/util/startup_utils.py`, `invokeai/app/invocations/infill.py`, and `execution_device` in the model loader |

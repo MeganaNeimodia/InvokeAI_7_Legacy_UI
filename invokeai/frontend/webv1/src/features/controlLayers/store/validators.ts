@@ -30,8 +30,21 @@ const WARNINGS = {
   CONTROL_ADAPTER_NO_CONTROL: 'controlLayers.warnings.controlAdapterNoControl',
   FLUX_FILL_NO_WORKY_WITH_CONTROL_LORA: 'controlLayers.warnings.fluxFillIncompatibleWithControlLoRA',
   CONTROL_ADAPTER_DUPLICATE_ANIMA_LLLITE_MODEL: 'controlLayers.warnings.controlAdapterDuplicateAnimaLLLiteModel',
+  CONTROL_ADAPTER_RESELECT_MODEL: 'controlLayers.warnings.controlAdapterReselectModel',
+  CONTROL_ADAPTER_ONLY_ONE: 'controlLayers.warnings.controlAdapterOnlyOne',
+  CONTROL_ADAPTER_FLUX2_DEV_ONLY: 'controlLayers.warnings.controlAdapterFlux2DevOnly',
+  CONTROL_ADAPTER_QWEN_IMAGE_EDIT: 'controlLayers.warnings.controlAdapterQwenImageEdit',
   KREA2_ONLY_ONE_REFERENCE_IMAGE: 'controlLayers.warnings.krea2OnlyOneReferenceImage',
 } as const;
+
+/** Bases whose denoise node takes exactly one control, and the only adapter type it can be. */
+const SINGLE_CONTROL_ADAPTER_TYPES: Partial<
+  Record<MainOrExternalModelConfig['base'], CanvasControlLayerState['controlAdapter']['type']>
+> = {
+  flux2: 'flux2_control',
+  'qwen-image': 'qwen_image_control',
+  'krea-2': 'control_lora',
+};
 
 type WarningTKey = (typeof WARNINGS)[keyof typeof WARNINGS];
 
@@ -264,6 +277,33 @@ export const getGlobalReferenceImageWarningsInContext = (
   return warnings;
 };
 
+const getSingleControlWarnings = (
+  entity: CanvasControlLayerState,
+  model: MainOrExternalModelConfig,
+  controlLayers?: CanvasControlLayerState[]
+): WarningTKey[] => {
+  const adapterType = SINGLE_CONTROL_ADAPTER_TYPES[model.base];
+  if (!adapterType) {
+    return [];
+  }
+  const variant = 'variant' in model ? model.variant : null;
+  if (model.base === 'flux2' && variant !== 'dev') {
+    // The ControlNet was trained beside FLUX.2 [dev]'s wider transformer; the backend refuses it on Klein
+    return [WARNINGS.CONTROL_ADAPTER_FLUX2_DEV_ONLY];
+  }
+  if (model.base === 'qwen-image' && variant === 'edit') {
+    return [WARNINGS.CONTROL_ADAPTER_QWEN_IMAGE_EDIT];
+  }
+  if (entity.controlAdapter.type !== adapterType) {
+    // Layers saved before this adapter type existed are ignored by the graph builder, so they must warn
+    return [WARNINGS.CONTROL_ADAPTER_RESELECT_MODEL];
+  }
+  const hasOther = controlLayers?.some(
+    (other) => other.id !== entity.id && other.isEnabled && other.controlAdapter.model?.base === model.base
+  );
+  return hasOther ? [WARNINGS.CONTROL_ADAPTER_ONLY_ONE] : [];
+};
+
 export const getControlLayerWarnings = (
   entity: CanvasControlLayerState,
   model: MainOrExternalModelConfig | null | undefined,
@@ -311,6 +351,8 @@ export const getControlLayerWarnings = (
       if (hasDuplicate) {
         warnings.push(WARNINGS.CONTROL_ADAPTER_DUPLICATE_ANIMA_LLLITE_MODEL);
       }
+    } else {
+      warnings.push(...getSingleControlWarnings(entity, model, controlLayers));
     }
   }
 

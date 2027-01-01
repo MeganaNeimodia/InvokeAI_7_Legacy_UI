@@ -622,6 +622,22 @@ const zAnimaLLLiteConfig = z.object({
 });
 export type AnimaLLLiteConfig = z.infer<typeof zAnimaLLLiteConfig>;
 
+const zQwenImageControlConfig = z.object({
+  type: z.literal('qwen_image_control'),
+  model: zModelIdentifierField.nullable(),
+  weight: z.number().gte(0).lte(2), // control_context_scale
+  beginEndStepPct: zBeginEndStepPct,
+});
+export type QwenImageControlConfig = z.infer<typeof zQwenImageControlConfig>;
+
+const zFlux2ControlConfig = z.object({
+  type: z.literal('flux2_control'),
+  model: zModelIdentifierField.nullable(),
+  weight: z.number().gte(0).lte(2), // control_context_scale
+  beginEndStepPct: zBeginEndStepPct,
+});
+export type Flux2ControlConfig = z.infer<typeof zFlux2ControlConfig>;
+
 /**
  * All simple params normalized to `[-1, 1]` except sharpness `[0, 1]`.
  *
@@ -745,6 +761,8 @@ const zCanvasControlLayerState = zCanvasRasterLayerState.extend({
     zControlLoRAConfig,
     zZImageControlConfig,
     zAnimaLLLiteConfig,
+    zQwenImageControlConfig,
+    zFlux2ControlConfig,
   ]),
 });
 export type CanvasControlLayerState = z.infer<typeof zCanvasControlLayerState>;

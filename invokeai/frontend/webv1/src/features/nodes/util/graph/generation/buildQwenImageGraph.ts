@@ -2,11 +2,13 @@ import { logger } from 'app/logging/logger';
 import { getPrefixedId } from 'features/controlLayers/konva/util';
 import { selectMainModelConfig, selectParamsSlice } from 'features/controlLayers/store/paramsSlice';
 import { selectRefImagesSlice } from 'features/controlLayers/store/refImagesSlice';
-import { selectCanvasMetadata } from 'features/controlLayers/store/selectors';
+import { selectCanvasMetadata, selectCanvasSlice } from 'features/controlLayers/store/selectors';
 import { isQwenImageReferenceImageConfig } from 'features/controlLayers/store/types';
 import { getGlobalReferenceImageWarnings } from 'features/controlLayers/store/validators';
 import { fetchModelConfigWithTypeGuard } from 'features/metadata/util/modelFetchingHelpers';
 import { zImageField } from 'features/nodes/types/common';
+import type { InpaintableControl } from 'features/nodes/util/graph/generation/addControlAdapters';
+import { addQwenImageControl } from 'features/nodes/util/graph/generation/addControlAdapters';
 import { addImageToImage } from 'features/nodes/util/graph/generation/addImageToImage';
 import { addInpaint } from 'features/nodes/util/graph/generation/addInpaint';
 import { addNSFWChecker } from 'features/nodes/util/graph/generation/addNSFWChecker';
@@ -233,6 +235,20 @@ export const buildQwenImageGraph = async (arg: GraphBuilderArg): Promise<GraphBu
     g.upsertMetadata({ ref_images: validRefImageConfigs }, 'merge');
   }
 
+  let inpaintableControl: InpaintableControl | null = null;
+  if (manager !== null) {
+    const canvas = selectCanvasSlice(state);
+    inpaintableControl = await addQwenImageControl({
+      manager,
+      entities: canvas.controlLayers.entities,
+      g,
+      rect: canvas.bbox.rect,
+      denoise,
+      model,
+      vaeSource: modelLoader,
+    });
+  }
+
   const modelConfig = await fetchModelConfigWithTypeGuard(model.key, isNonRefinerMainModelConfig);
   assert(modelConfig.base === 'qwen-image');
 
@@ -364,6 +380,7 @@ export const buildQwenImageGraph = async (arg: GraphBuilderArg): Promise<GraphBu
       vaeSource: modelLoader,
       modelLoader,
       seed,
+      inpaintableControl,
     });
     g.upsertMetadata({ generation_mode: 'qwen_image_inpaint' });
   } else if (generationMode === 'outpaint') {
@@ -383,6 +400,7 @@ export const buildQwenImageGraph = async (arg: GraphBuilderArg): Promise<GraphBu
       vaeSource: modelLoader,
       modelLoader,
       seed,
+      inpaintableControl,
     });
     g.upsertMetadata({ generation_mode: 'qwen_image_outpaint' });
   } else {

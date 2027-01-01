@@ -1,11 +1,14 @@
 import { logger } from 'app/logging/logger';
 import { withResultAsync } from 'common/util/result';
 import type { CanvasManager } from 'features/controlLayers/konva/CanvasManager';
+import { getPrefixedId } from 'features/controlLayers/konva/util';
 import type { CanvasControlLayerState, Rect } from 'features/controlLayers/store/types';
 import { getControlLayerWarnings } from 'features/controlLayers/store/validators';
+import { fetchModelConfigWithTypeGuard } from 'features/metadata/util/modelFetchingHelpers';
 import type { Graph } from 'features/nodes/util/graph/generation/Graph';
 import { serializeError } from 'serialize-error';
 import type { AnyFLUXModelConfig, ImageDTO, Invocation, MainModelConfig } from 'services/api/types';
+import { isControlNetModelConfig } from 'services/api/types';
 import { assert } from 'tsafe';
 
 const log = logger('system');
@@ -354,4 +357,164 @@ const addAnimaLLLiteControlToGraph = (
   });
 
   g.addEdge(animaLLLite, 'control', collect, 'item');
+};
+
+type AddSingleControlArg<T extends Invocation<'flux2_denoise' | 'qwen_image_denoise' | 'krea2_denoise'>> = {
+  manager: CanvasManager;
+  entities: CanvasControlLayerState[];
+  g: Graph;
+  rect: Rect;
+  denoise: T;
+  model: MainModelConfig;
+};
+
+/** The one usable control layer of a base whose denoise node takes a single control, with its rasterized image. */
+const getSingleControl = async <T extends CanvasControlLayerState['controlAdapter']['type']>(
+  type: T,
+  { manager, entities, rect, model }: Pick<AddSingleControlArg<never>, 'manager' | 'entities' | 'rect' | 'model'>
+) => {
+  const validControlLayers = entities
+    .filter((entity) => entity.isEnabled)
+    .filter((entity) => entity.controlAdapter.type === type)
+    .filter((entity) => getControlLayerWarnings(entity, model).length === 0);
+  const layer = validControlLayers[0];
+  if (layer === undefined) {
+    return null;
+  }
+  assert(validControlLayers.length === 1, 'This model supports only one control layer at a time.');
+
+  const getImageDTOResult = await withResultAsync(() => {
+    const adapter = manager.adapters.controlLayers.get(layer.id);
+    assert(adapter, 'Adapter not found');
+    return adapter.renderer.rasterize({ rect, attrs: { opacity: 1, filters: [] }, bg: 'black' });
+  });
+  if (getImageDTOResult.isErr()) {
+    log.warn({ error: serializeError(getImageDTOResult.error) }, 'Error rasterizing control layer');
+    return null;
+  }
+
+  const controlAdapter = layer.controlAdapter as Extract<CanvasControlLayerState['controlAdapter'], { type: T }>;
+  return { id: layer.id, controlAdapter, image: { image_name: getImageDTOResult.value.image_name } };
+};
+
+/** A control node that also conditions on the region being regenerated, see `addControlInpaintRegion`. */
+export type InpaintableControl = Invocation<'flux2_control' | 'qwen_image_control'>;
+
+export const addFlux2Control = async (
+  arg: AddSingleControlArg<Invocation<'flux2_denoise'>>
+): Promise<InpaintableControl | null> => {
+  const { g, denoise } = arg;
+  const control = await getSingleControl('flux2_control', arg);
+  if (!control) {
+    return null;
+  }
+  const { model, weight, beginEndStepPct } = control.controlAdapter;
+  assert(model !== null);
+  const node = g.addNode({
+    id: `flux2_control_${control.id}`,
+    type: 'flux2_control',
+    control_model: model,
+    control_context_scale: weight,
+    begin_step_percent: beginEndStepPct[0],
+    end_step_percent: beginEndStepPct[1],
+    image: control.image,
+  });
+  g.addEdge(node, 'control', denoise, 'control');
+  return node;
+};
+
+/** Returns null for an InstantX ControlNet: it has no input for an inpainted region, and the backend refuses one. */
+export const addQwenImageControl = async (
+  arg: AddSingleControlArg<Invocation<'qwen_image_denoise'>> & { vaeSource: Invocation<'qwen_image_model_loader'> }
+): Promise<InpaintableControl | null> => {
+  const { g, denoise, vaeSource } = arg;
+  const control = await getSingleControl('qwen_image_control', arg);
+  if (!control) {
+    return null;
+  }
+  const { model, weight, beginEndStepPct } = control.controlAdapter;
+  assert(model !== null);
+  const modelConfig = await fetchModelConfigWithTypeGuard(model.key, isControlNetModelConfig);
+  const node = g.addNode({
+    id: `qwen_image_control_${control.id}`,
+    type: 'qwen_image_control',
+    control_model: model,
+    control_context_scale: weight,
+    begin_step_percent: beginEndStepPct[0],
+    end_step_percent: beginEndStepPct[1],
+    image: control.image,
+  });
+  g.addEdge(node, 'control', denoise, 'control');
+  // The denoise node encodes the control images itself
+  g.addEdge(vaeSource, 'vae', denoise, 'vae');
+  const isInstantX = 'control_architecture' in modelConfig && modelConfig.control_architecture === 'instantx_union';
+  return isInstantX ? null : node;
+};
+
+/**
+ * Krea-2 takes the control image as latents at exactly the denoise size, so this must run after the generation mode
+ * helper has set the denoise dimensions.
+ */
+export const addKrea2ControlLoRA = async (
+  arg: AddSingleControlArg<Invocation<'krea2_denoise'>> & { vaeSource: Invocation<'krea2_model_loader'> }
+): Promise<void> => {
+  const { g, denoise, vaeSource } = arg;
+  const control = await getSingleControl('control_lora', arg);
+  // A weight of 0 turns the Control LoRA off, so don't encode its image for nothing
+  if (!control || control.controlAdapter.weight === 0) {
+    return;
+  }
+  const { model, weight } = control.controlAdapter;
+  assert(model !== null);
+  assert(
+    denoise.width !== undefined && denoise.height !== undefined,
+    'Krea-2 denoise dimensions must be set before the control image is encoded'
+  );
+  const i2l = g.addNode({
+    id: `control_lora_i2l_${control.id}`,
+    type: 'qwen_image_i2l',
+    image: control.image,
+    width: denoise.width,
+    height: denoise.height,
+  });
+  const controlLoRA = g.addNode({
+    id: `control_lora_${control.id}`,
+    type: 'krea2_control_lora',
+    lora: model,
+    weight,
+  });
+  g.addEdge(vaeSource, 'vae', i2l, 'vae');
+  g.addEdge(i2l, 'latents', controlLoRA, 'control_latents');
+  g.addEdge(controlLoRA, 'control_lora', denoise, 'control_lora');
+};
+
+type RegionImageSource =
+  | string
+  | Invocation<
+      'img_resize' | 'mask_combine' | 'infill_patchmatch' | 'infill_cv2' | 'infill_lama' | 'infill_rgba' | 'infill_tile'
+    >;
+
+/**
+ * Tells a control node which region is being regenerated. Sources are image names or nodes that output an image; the
+ * mask is the canvas mask.
+ */
+export const addControlInpaintRegion = (
+  g: Graph,
+  control: InpaintableControl,
+  image: RegionImageSource,
+  mask: RegionImageSource
+) => {
+  // The canvas mask is white = keep, but the control node expects white = regenerate - invert before wiring.
+  const invertMask = g.addNode({ type: 'img_lerp', id: getPrefixedId('invert_control_mask'), min: 255, max: 0 });
+  if (typeof mask === 'string') {
+    invertMask.image = { image_name: mask };
+  } else {
+    g.addEdge(mask, 'image', invertMask, 'image');
+  }
+  if (typeof image === 'string') {
+    control.inpaint_image = { image_name: image };
+  } else {
+    g.addEdge(image, 'image', control, 'inpaint_image');
+  }
+  g.addEdge(invertMask, 'image', control, 'inpaint_mask');
 };

@@ -13,6 +13,7 @@ import type {
   ControlLoRAConfig,
   ControlNetConfig,
   CroppableImageWithDims,
+  Flux2ControlConfig,
   Flux2ReferenceImageConfig,
   FluxKontextReferenceImageConfig,
   FLUXReduxConfig,
@@ -20,6 +21,7 @@ import type {
   IPAdapterConfig,
   Krea2ReferenceImageConfig,
   MiniMaxH3ReferenceImageConfig,
+  QwenImageControlConfig,
   QwenImageReferenceImageConfig,
   RasterLayerAdjustments,
   RefImageState,
@@ -170,6 +172,19 @@ export const initialAnimaLLLite: AnimaLLLiteConfig = {
   type: 'anima_lllite',
   model: null,
   weight: 1,
+  beginEndStepPct: [0, 1],
+};
+export const initialQwenImageControl: QwenImageControlConfig = {
+  type: 'qwen_image_control',
+  model: null,
+  // Recommended 0.70-0.95 for the Fun-ControlNet-Union. InstantX's union wants about 1.5-2.0 on Qwen Image 2512.
+  weight: 0.85,
+  beginEndStepPct: [0, 1],
+};
+export const initialFlux2Control: Flux2ControlConfig = {
+  type: 'flux2_control',
+  model: null,
+  weight: 0.75, // recommended 0.65-0.80
   beginEndStepPct: [0, 1],
 };
 

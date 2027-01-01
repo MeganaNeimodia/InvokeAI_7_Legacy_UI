@@ -100,8 +100,10 @@ import {
   initialAnimaLLLite,
   initialControlLoRA,
   initialControlNet,
+  initialFlux2Control,
   initialFLUXRedux,
   initialIPAdapter,
+  initialQwenImageControl,
   initialRegionalGuidanceIPAdapter,
   initialT2IAdapter,
   initialZImageControl,
@@ -839,6 +841,9 @@ const slice = createSlice({
               type: 't2i_adapter',
             };
             layer.controlAdapter = t2iAdapterConfig;
+          } else if (layer.controlAdapter.type !== 't2i_adapter') {
+            // The weight scales of the other adapter types are not comparable - only keep the model
+            layer.controlAdapter = { ...initialT2IAdapter, model: layer.controlAdapter.model };
           }
           break;
         }
@@ -869,6 +874,15 @@ const slice = createSlice({
               };
               layer.controlAdapter = animaLLLiteConfig;
             }
+          } else if (layer.controlAdapter.model?.base === 'qwen-image') {
+            // The recommended weight differs from other adapter types, so start from the defaults
+            if (layer.controlAdapter.type !== 'qwen_image_control') {
+              layer.controlAdapter = { ...initialQwenImageControl, model: layer.controlAdapter.model };
+            }
+          } else if (layer.controlAdapter.model?.base === 'flux2') {
+            if (layer.controlAdapter.type !== 'flux2_control') {
+              layer.controlAdapter = { ...initialFlux2Control, model: layer.controlAdapter.model };
+            }
           } else {
             // Regular SD/SDXL/Flux ControlNet
             if (layer.controlAdapter.type === 't2i_adapter') {
@@ -887,11 +901,8 @@ const slice = createSlice({
                 type: 'controlnet',
               };
               layer.controlAdapter = controlNetConfig;
-            } else if (
-              layer.controlAdapter.type === 'z_image_control' ||
-              layer.controlAdapter.type === 'anima_lllite'
-            ) {
-              // Converting from Z-Image Control or Anima ControlNet-LLLite to regular ControlNet
+            } else if (layer.controlAdapter.type !== 'controlnet') {
+              // Converting from a base-specific control adapter (Z-Image, Anima, Qwen Image, FLUX.2) to regular ControlNet
               const controlNetConfig: ControlNetConfig = {
                 ...initialControlNet,
                 model: layer.controlAdapter.model,
@@ -906,16 +917,11 @@ const slice = createSlice({
 
         // Converting to ControlLoRA from...
         case 'control_lora': {
-          if (layer.controlAdapter.type === 'controlnet') {
+          if (layer.controlAdapter.type !== 'control_lora') {
             // We only need the model and weight for Control LoRA
             const { model, weight } = layer.controlAdapter;
-            const controlNetConfig: ControlLoRAConfig = { ...initialControlLoRA, model, weight };
-            layer.controlAdapter = controlNetConfig;
-          } else if (layer.controlAdapter.type === 't2i_adapter') {
-            // We only need the model and weight for Control LoRA
-            const { model, weight } = layer.controlAdapter;
-            const t2iAdapterConfig: ControlLoRAConfig = { ...initialControlLoRA, model, weight };
-            layer.controlAdapter = t2iAdapterConfig;
+            const controlLoRAConfig: ControlLoRAConfig = { ...initialControlLoRA, model, weight };
+            layer.controlAdapter = controlLoRAConfig;
           }
           break;
         }
@@ -944,7 +950,9 @@ const slice = createSlice({
       if (!layer || !layer.controlAdapter) {
         return;
       }
-      layer.controlAdapter.weight = weight;
+      // Only these types take a negative weight; the other nodes refuse one.
+      const canBeNegative = ['controlnet', 't2i_adapter', 'control_lora'].includes(layer.controlAdapter.type);
+      layer.controlAdapter.weight = canBeNegative ? weight : Math.max(0, weight);
     },
     controlLayerBeginEndStepPctChanged: (
       state,

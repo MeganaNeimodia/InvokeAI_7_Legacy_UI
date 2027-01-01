@@ -3231,6 +3231,10 @@
             "ideogram4Txt2ImgOnly": "Ideogram 4 is text-to-image only; raster layers and inpaint masks are not supported",
             "fluxFillIncompatibleWithControlLoRA": "Control LoRA is not compatible with FLUX Fill",
             "controlAdapterDuplicateAnimaLLLiteModel": "each Anima control model can only be used by one Control Layer",
+            "controlAdapterReselectModel": "select the Control Layer model again",
+            "controlAdapterOnlyOne": "the selected base model supports only one Control Layer at a time",
+            "controlAdapterFlux2DevOnly": "FLUX.2 Control Layers work with FLUX.2 [dev] only, not with Klein",
+            "controlAdapterQwenImageEdit": "Qwen Image Edit models do not support Control Layers",
             "bboxHidden": "Bounding box is hidden (shift+o to toggle)"
         },
         "errors": {

@@ -47,7 +47,8 @@ import { isSelfContainedSDNQFlux1Pipeline } from 'services/api/types';
 import type { Equals } from 'tsafe';
 import { assert } from 'tsafe';
 
-import { addControlLoRA, addControlNets } from './addControlAdapters';
+import type { InpaintableControl } from './addControlAdapters';
+import { addControlLoRA, addControlNets, addFlux2Control } from './addControlAdapters';
 import { addIPAdapters } from './addIPAdapters';
 
 const log = logger('system');
@@ -425,6 +426,19 @@ export const buildFLUXGraph = async (arg: GraphBuilderArg): Promise<GraphBuilder
       g.upsertMetadata({ ref_images: validRefImageConfigs }, 'merge');
     }
 
+    // A no-op for Klein, which has no ControlNet: the validators reject its control layers
+    let inpaintableControl: InpaintableControl | null = null;
+    if (manager !== null) {
+      inpaintableControl = await addFlux2Control({
+        manager,
+        entities: canvas.controlLayers.entities,
+        g,
+        rect: canvas.bbox.rect,
+        denoise: flux2Denoise,
+        model,
+      });
+    }
+
     if (pidMode !== 'off') {
       // Inpaint/outpaint are not wired for PiD yet - only txt2img and img2img are supported (Fit and Native).
       if (generationMode === 'inpaint' || generationMode === 'outpaint') {
@@ -534,6 +548,7 @@ export const buildFLUXGraph = async (arg: GraphBuilderArg): Promise<GraphBuilder
         vaeSource: flux2Loader,
         modelLoader: flux2Loader,
         seed,
+        inpaintableControl,
       });
       g.upsertMetadata({ generation_mode: 'flux2_inpaint' });
     } else if (generationMode === 'outpaint') {
@@ -552,6 +567,7 @@ export const buildFLUXGraph = async (arg: GraphBuilderArg): Promise<GraphBuilder
         vaeSource: flux2Loader,
         modelLoader: flux2Loader,
         seed,
+        inpaintableControl,
       });
       g.upsertMetadata({ generation_mode: 'flux2_outpaint' });
     } else {

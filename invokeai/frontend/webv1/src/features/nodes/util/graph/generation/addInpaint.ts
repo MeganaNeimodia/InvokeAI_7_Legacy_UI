@@ -19,6 +19,9 @@ import type {
 import type { ImageDTO, Invocation } from 'services/api/types';
 import { assert } from 'tsafe';
 
+import type { InpaintableControl } from './addControlAdapters';
+import { addControlInpaintRegion } from './addControlAdapters';
+
 type AddInpaintArg = {
   g: Graph;
   state: RootState;
@@ -42,6 +45,8 @@ type AddInpaintArg = {
   seed: Invocation<'integer'>;
   // Collect node that fans LLLite adapters into denoise.control_lllite (Anima only)
   controlLLLiteCollect?: Invocation<'collect'> | null;
+  // Control node that also conditions on the region being regenerated (FLUX.2 [dev] and Qwen Image only)
+  inpaintableControl?: InpaintableControl | null;
 };
 
 export const addInpaint = async ({
@@ -56,6 +61,7 @@ export const addInpaint = async ({
   modelLoader,
   seed,
   controlLLLiteCollect,
+  inpaintableControl,
 }: AddInpaintArg): Promise<Invocation<'invokeai_img_blend' | 'apply_mask_to_image'>> => {
   const { denoising_start, denoising_end } = getDenoisingStartAndEnd(state);
   denoise.denoising_start = denoising_start;
@@ -203,6 +209,10 @@ export const addInpaint = async ({
 
     g.addEdge(createGradientMask, 'denoise_mask', denoise, 'denoise_mask');
 
+    if (inpaintableControl) {
+      addControlInpaintRegion(g, inpaintableControl, resizeImageToScaledSize, resizeMaskToScaledSize);
+    }
+
     if (denoise.type === 'anima_denoise' && params.animaLLLiteModel) {
       assert(controlLLLiteCollect, 'A control_lllite collect node is required for the Anima inpaint adapter');
       // The canvas denoise-limit composite is white = keep / black = inpaint, but the LLLite
@@ -296,6 +306,10 @@ export const addInpaint = async ({
       g.addEdge(modelLoader, 'unet', createGradientMask, 'unet');
     }
     g.addEdge(createGradientMask, 'denoise_mask', denoise, 'denoise_mask');
+
+    if (inpaintableControl) {
+      addControlInpaintRegion(g, inpaintableControl, initialImage.image_name, maskImage.image_name);
+    }
 
     if (denoise.type === 'anima_denoise' && params.animaLLLiteModel) {
       assert(controlLLLiteCollect, 'A control_lllite collect node is required for the Anima inpaint adapter');

@@ -7,6 +7,7 @@ import { isKrea2ReferenceImageConfig } from 'features/controlLayers/store/types'
 import { getGlobalReferenceImageWarnings } from 'features/controlLayers/store/validators';
 import { fetchModelConfigWithTypeGuard } from 'features/metadata/util/modelFetchingHelpers';
 import { zImageField } from 'features/nodes/types/common';
+import { addKrea2ControlLoRA } from 'features/nodes/util/graph/generation/addControlAdapters';
 import { addImageToImage } from 'features/nodes/util/graph/generation/addImageToImage';
 import { addInpaint } from 'features/nodes/util/graph/generation/addInpaint';
 import { addKrea2LoRAs } from 'features/nodes/util/graph/generation/addKrea2LoRAs';
@@ -261,6 +262,18 @@ export const buildKrea2Graph = async (arg: GraphBuilderArg): Promise<GraphBuilde
     g.upsertMetadata({ generation_mode: 'krea2_outpaint' });
   } else {
     assert<Equals<typeof generationMode, never>>(false);
+  }
+
+  if (manager !== null) {
+    await addKrea2ControlLoRA({
+      manager,
+      entities: canvas.controlLayers.entities,
+      g,
+      rect: canvas.bbox.rect,
+      denoise,
+      model,
+      vaeSource: modelLoader,
+    });
   }
 
   // Global style reference: training-free style transfer via shared-KV reference attention. There is no
