@@ -42,9 +42,18 @@ The 7.x backend reads all 40 blocks of Anima 2.9B, where 6.14 assumed 28 and pro
 | :---: | :---: |
 | <img src="readme/legacy-ui/anima29.jpg" alt="Illustration of a traveler in a yellow raincoat below a red lighthouse" width="380"> | <img src="readme/legacy-ui/anima38.jpg" alt="Flat illustration of a red lighthouse and a traveler on a green cliff" width="380"> |
 
+## FLUX.3 and Qwen-Image-2.1
+
+Both make images from text, on the Generate tab and on the canvas, and accept LoRAs. Pick the model, and the matching VAE and text encoder are filled in if they are installed. This is the same prompt as above:
+
+| FLUX.3 Klein, 16 steps | Qwen-Image-2.1 Turbo, 8 steps |
+| :---: | :---: |
+| <img src="readme/legacy-ui/flux3.jpg" alt="Illustration of a traveler in a yellow raincoat on a stone path to a red lighthouse" width="380"> | <img src="readme/legacy-ui/qwen21.jpg" alt="Illustration of a traveler with a backpack on a green cliff, looking at a red lighthouse" width="380"> |
+
+Image-to-image, inpainting, reference images and regional guidance [still need the new interface](#what-still-needs-the-new-interface) for these two.
+
 ## More changes
 
-- **FLUX.3 and Qwen-Image-2.1:** text-to-image with LoRAs. The matching VAE and text encoder are picked for you.
 - **Vector layers:** draw and edit paths on the canvas. InvokeAI 6.14.3 introduced this, but the copy of the old interface shipped with 7.0.1 lacked it. The original work is by Valeri Che.
 - **AMD graphics on Windows:** AMD's MIOpen library can't compile BatchNorm kernels there, which broke filters such as Normal Map and the LaMa infill. Inference now uses PyTorch's own kernel, and LaMa runs on the CPU.
 - **Accounts and login:** the 7.0.2 server uses usernames and rejects the fields the old interface sent. Login, first setup, user management and profiles work again.
