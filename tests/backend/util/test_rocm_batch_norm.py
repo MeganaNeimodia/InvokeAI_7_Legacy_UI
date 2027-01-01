@@ -47,22 +47,36 @@ def test_installing_twice_wraps_once(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 class _GpuTensor:
-    """Stands in for a GPU tensor: the wrapper reads only its device before dispatching."""
+    """Stands in for a GPU tensor: the wrapper reads only its device and size before dispatching."""
 
     device = torch.device("cuda")
 
+    def numel(self) -> int:
+        return 1
 
-def test_gpu_inference_turns_the_cudnn_switch_off_for_the_call(monkeypatch: pytest.MonkeyPatch) -> None:
+
+def test_gpu_inference_calls_the_native_kernel_by_name(monkeypatch: pytest.MonkeyPatch) -> None:
     _pretend(monkeypatch, "win32", "7.16")
     calls: list[tuple] = []
-    monkeypatch.setattr(torch, "batch_norm", lambda *args: calls.append(args))
+    monkeypatch.setattr(torch, "native_batch_norm", lambda *args: calls.append(args) or ("output", "mean", "std"))
     install_rocm_batch_norm_workaround()
     x = _GpuTensor()
 
-    F.batch_norm(x, "mean", "var", "weight", "bias", momentum=0.3, eps=1e-3)  # type: ignore[arg-type]
+    result = F.batch_norm(x, "mean", "var", "weight", "bias", momentum=0.3, eps=1e-3)  # type: ignore[arg-type]
 
-    # torch.batch_norm's own order: input, weight, bias, mean, var, training, momentum, eps, cudnn_enabled.
-    assert calls == [(x, "weight", "bias", "mean", "var", False, 0.3, 1e-3, False)]
+    # The native order: input, weight, bias, mean, var, training, momentum, eps.
+    assert calls == [(x, "weight", "bias", "mean", "var", False, 0.3, 1e-3)]
+    assert result == "output"
+
+
+def test_native_kernel_matches_torch_batch_norm() -> None:
+    x = torch.randn(2, 3, 4, 4, generator=torch.Generator().manual_seed(0))
+    weight, bias = torch.tensor([0.5, 1.0, 2.0]), torch.tensor([0.0, 1.0, -1.0])
+    mean, var = torch.tensor([0.1, -0.2, 0.3]), torch.tensor([1.0, 2.0, 0.5])
+
+    native = torch.native_batch_norm(x, weight, bias, mean, var, False, 0.1, 1e-5)[0]
+
+    assert torch.equal(native, F.batch_norm(x, mean, var, weight, bias))
 
 
 @pytest.mark.parametrize("training", [False, True])
