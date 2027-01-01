@@ -188,19 +188,8 @@ const UserFormModal = memo(({ isOpen, onClose, editUser }: UserFormModalProps) =
     ]
   );
 
-  // Reset local state when modal closes
-  const handleClose = useCallback(() => {
-    setEmail(editUser?.email ?? '');
-    setUsername(editUser?.username ?? '');
-    setPassword('');
-    setIsAdmin(editUser?.is_admin ?? false);
-    setShowPassword(false);
-    setError(null);
-    onClose();
-  }, [editUser, onClose]);
-
   return (
-    <Modal isOpen={isOpen} onClose={handleClose} isCentered size="md">
+    <Modal isOpen={isOpen} onClose={onClose} isCentered size="md">
       <ModalOverlay />
       <ModalContent bg="base.800">
         <form onSubmit={handleSubmit}>
@@ -333,7 +322,7 @@ const UserFormModal = memo(({ isOpen, onClose, editUser }: UserFormModalProps) =
             </VStack>
           </ModalBody>
           <ModalFooter gap={2}>
-            <Button variant="ghost" onClick={handleClose}>
+            <Button variant="ghost" onClick={onClose}>
               {t('common.cancel')}
             </Button>
             <Button
@@ -553,11 +542,12 @@ export const UserManagement = memo(() => {
         </Table>
       </Box>
 
+      {/* The form reads its user when it mounts, so each opening mounts a new one. */}
       {/* Create user modal */}
-      <UserFormModal isOpen={createModal.isOpen} onClose={createModal.onClose} />
+      {createModal.isOpen && <UserFormModal isOpen onClose={createModal.onClose} />}
 
       {/* Edit user modal */}
-      <UserFormModal isOpen={editModal.isOpen} onClose={handleEditClose} editUser={selectedUser} />
+      {editModal.isOpen && <UserFormModal isOpen onClose={handleEditClose} editUser={selectedUser} />}
 
       {/* Delete confirmation modal */}
       <DeleteUserModal isOpen={deleteModal.isOpen} onClose={handleDeleteClose} user={selectedUser} />
