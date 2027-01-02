@@ -5,6 +5,9 @@ const MIN_GENERATION_AREA = 2048 * 2048;
 const GRID = 32;
 const MAX_DIMENSION = 6272;
 
+// `NUM_STEPS` in the same file
+export const MINIMAX_H3_IMAGE_STEPS = 6;
+
 /**
  * The size MiniMax H3-Image denoises an image at. The model renders poorly below 2048x2048 pixels, so a smaller image
  * grows at its aspect ratio, and is resized back once it is decoded.

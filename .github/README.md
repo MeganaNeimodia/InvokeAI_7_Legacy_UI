@@ -44,7 +44,7 @@ The 7.x backend reads all 40 blocks of Anima 2.9B, where 6.14 assumed 28 and pro
 
 ## FLUX.3, Qwen-Image-2.1, MOSS-Image and MiniMax H3-Image
 
-All four make images from text, on the Generate tab and on the canvas, and accept LoRAs. Pick the model, and the matching VAE and text encoder are filled in if they are installed. This is the same prompt as above:
+All four make images from text, edit images on the canvas (image-to-image, inpainting and outpainting), and accept LoRAs. Pick the model, and the matching VAE and text encoder are filled in if they are installed. This is the same prompt as above:
 
 | FLUX.3 Klein, 16 steps | Qwen-Image-2.1 Turbo, 8 steps |
 | :---: | :---: |
@@ -54,9 +54,9 @@ All four make images from text, on the Generate tab and on the canvas, and accep
 
 MOSS-Image also reads a layout: paste JSON as the prompt to say which text and objects go where. Text follows its box closely, objects more loosely.
 
-MiniMax H3-Image has no sample here, because [its licence](https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/blob/main/LICENSE) doesn't allow the model or its images to be used or shown in the European Union, the United Kingdom, South Korea or the United States. Check it before you download the model, about 50 GB. It always takes 6 steps and works at 2048 × 2048 or more; smaller images are made larger and scaled down.
+MiniMax H3-Image has no sample here, because [its licence](https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/blob/main/LICENSE) doesn't allow the model or its images to be used or shown in the European Union, the United Kingdom, South Korea or the United States. Check it before you download the model, about 50 GB. It always takes 6 steps and works at 2048 × 2048 or more; smaller images are made larger and scaled down. Inpainting and image-to-image work well with it. Outpainting works too, but in two tests the added border didn't match the original image and a frame was visible.
 
-Image-to-image, inpainting, reference images and regional guidance [still need the new interface](#what-still-needs-the-new-interface) for these four.
+Reference images and regional guidance [still need the new interface](#what-still-needs-the-new-interface) for these four.
 
 ## More changes
 
@@ -93,6 +93,7 @@ One 1024 × 1024 image on a Ryzen AI Max+ 388 with Radeon 8060S and 32 GB of gra
 | Anima 3.8B | 30 | ~2:10 |
 | MiniMax H3-Image | 6 | 2:29 |
 | MOSS-Image SFT, already loaded | 20 | 2:32 |
+| MiniMax H3-Image, inpainting | 6 | 3:02 |
 | Qwen Image 2512, inpainting | 20 | ~4:45 |
 | Qwen Image 2512, InstantX | 20 | ~5:00 |
 | Qwen Image 2512, ControlNet Union | 20 | ~5:05 |
@@ -101,11 +102,11 @@ One 1024 × 1024 image on a Ryzen AI Max+ 388 with Radeon 8060S and 32 GB of gra
 
 Single runs on mains power. Times marked ~ are estimates: those tests ran on battery, and the times are reduced by about 40%. Two of them were repeated on mains power and took 25% and 37% less. Unless noted, times include loading whatever was not in memory yet. FLUX.2, Qwen Image 2512 and Krea-2 used Q4_K_M files, FLUX.3 a Q8_0 file, and Qwen-Image-2.1, MOSS-Image and MiniMax H3-Image int8 files.
 
-Not tested on a GPU yet: vector layers, LoRAs with FLUX.3, Qwen-Image-2.1, MOSS-Image and MiniMax H3-Image, outpainting with the new controls, and inpainting with the FLUX.2 or Krea-2 controls.
+Not tested on a GPU yet: vector layers, editing images with FLUX.3, Qwen-Image-2.1 and MOSS-Image, LoRAs with FLUX.3, Qwen-Image-2.1, MOSS-Image and MiniMax H3-Image, outpainting with the new controls, and inpainting with the FLUX.2 or Krea-2 controls.
 
 ## What still needs the new interface
 
-The old interface lists **LTX-2** but can't generate with it. **FLUX.3, Qwen-Image-2.1, MOSS-Image and MiniMax H3-Image** make images from text, but image-to-image, inpainting, reference images and regional guidance aren't available for them. Start with `--web-new` for all of this.
+The old interface lists **LTX-2** but can't generate with it. **FLUX.3, Qwen-Image-2.1, MOSS-Image and MiniMax H3-Image** make and edit images, but reference images and regional guidance aren't available for them. Start with `--web-new` for all of this.
 
 ## Install
 

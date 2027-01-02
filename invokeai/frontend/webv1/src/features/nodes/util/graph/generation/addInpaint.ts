@@ -11,6 +11,7 @@ import {
   isMainModelWithoutUnet,
 } from 'features/nodes/util/graph/graphBuilderUtils';
 import type {
+  ImageToLatentsNodes,
   LatentToImageNodes,
   MainModelLoaderNodes,
   MaskableDenoiseNodes,
@@ -27,17 +28,7 @@ type AddInpaintArg = {
   state: RootState;
   manager: CanvasManager;
   l2i: Invocation<LatentToImageNodes>;
-  i2l: Invocation<
-    | 'i2l'
-    | 'flux_vae_encode'
-    | 'flux2_vae_encode'
-    | 'sd3_i2l'
-    | 'cogview4_i2l'
-    | 'qwen_image_i2l'
-    | 'z_image_i2l'
-    | 'anima_i2l'
-    | 'wan_i2l'
-  >;
+  i2l: Invocation<ImageToLatentsNodes>;
   noise?: Invocation<'noise'>;
   denoise: Invocation<MaskableDenoiseNodes>;
   vaeSource: Invocation<VaeSourceNodes | MainModelLoaderNodes>;
@@ -80,6 +71,10 @@ export const addInpaint = async ({
     denoise.type === 'sd3_denoise' ||
     denoise.type === 'z_image_denoise' ||
     denoise.type === 'krea2_denoise' ||
+    denoise.type === 'flux3_denoise' ||
+    denoise.type === 'moss_image_denoise' ||
+    denoise.type === 'qwen_image_2_1_denoise' ||
+    denoise.type === 'minimax_h3_image_denoise' ||
     denoise.type === 'anima_denoise' ||
     denoise.type === 'wan_denoise'
   ) {

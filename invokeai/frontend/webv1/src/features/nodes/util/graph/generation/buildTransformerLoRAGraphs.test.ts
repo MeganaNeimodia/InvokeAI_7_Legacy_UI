@@ -78,12 +78,9 @@ describe.each(cases)('the $name graph', (testCase) => {
   const vae = identifier('vae', 'vae', base);
   const encoder = identifier('encoder', encoderType, 'any');
 
-  const run = async (
-    loras: unknown[] = [],
-    generationMode: 'txt2img' | 'img2img' | 'inpaint' | 'outpaint' = 'txt2img'
-  ) => {
+  const run = async (loras: unknown[] = []) => {
     const { g } = await build({
-      generationMode,
+      generationMode: 'txt2img',
       manager: null,
       state: { system: {}, loras: { loras } } as never,
     });
@@ -175,9 +172,5 @@ describe.each(cases)('the $name graph', (testCase) => {
     const { nodes, links } = await run();
     expect(nodes.find((node) => node.type === promptSource)).toMatchObject({ width: 832, height: 1216 });
     expect(links).toContain(`string.value > ${promptSource}.prompt`);
-  });
-
-  it.each(['img2img', 'inpaint', 'outpaint'] as const)('refuses %s', async (generationMode) => {
-    await expect(run([], generationMode)).rejects.toMatchObject({ name: 'UnsupportedGenerationModeError' });
   });
 });

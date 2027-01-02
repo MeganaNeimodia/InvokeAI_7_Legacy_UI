@@ -3,15 +3,14 @@ import { getPrefixedId } from 'features/controlLayers/konva/util';
 import { selectMainModelConfig, selectParamsSlice } from 'features/controlLayers/store/paramsSlice';
 import { selectCanvasMetadata } from 'features/controlLayers/store/selectors';
 import { fetchModelConfigWithTypeGuard } from 'features/metadata/util/modelFetchingHelpers';
+import { addGenerationMode } from 'features/nodes/util/graph/generation/addGenerationMode';
 import { addNSFWChecker } from 'features/nodes/util/graph/generation/addNSFWChecker';
-import { addTextToImage } from 'features/nodes/util/graph/generation/addTextToImage';
 import { addTransformerLoRAs } from 'features/nodes/util/graph/generation/addTransformerLoRAs';
 import { addWatermarker } from 'features/nodes/util/graph/generation/addWatermarker';
 import { Graph } from 'features/nodes/util/graph/generation/Graph';
-import { getMiniMaxH3ImageDenoiseSize } from 'features/nodes/util/graph/generation/minimaxH3ImageSize';
+import { MINIMAX_H3_IMAGE_STEPS } from 'features/nodes/util/graph/generation/minimaxH3Image';
 import { selectCanvasOutputFields } from 'features/nodes/util/graph/graphBuilderUtils';
 import type { GraphBuilderArg, GraphBuilderReturn, ImageOutputNodes } from 'features/nodes/util/graph/types';
-import { UnsupportedGenerationModeError } from 'features/nodes/util/graph/types';
 import { selectActiveTab } from 'features/ui/store/uiSelectors';
 import type { Invocation } from 'services/api/types';
 import { isNonRefinerMainModelConfig } from 'services/api/types';
@@ -19,19 +18,10 @@ import { assert } from 'tsafe';
 
 const log = logger('system');
 
-// `NUM_STEPS` in invokeai/backend/minimax_h3_image/constants.py
-const NUM_STEPS = 6;
-
 export const buildMiniMaxH3ImageGraph = async (arg: GraphBuilderArg): Promise<GraphBuilderReturn> => {
   const { generationMode, state, manager } = arg;
 
   log.debug({ generationMode, manager: manager?.id }, 'Building MiniMax H3-Image graph');
-
-  if (generationMode !== 'txt2img') {
-    throw new UnsupportedGenerationModeError(
-      `MiniMax H3-Image only supports text-to-image in this interface, but got generation mode: ${generationMode}`
-    );
-  }
 
   const model = selectMainModelConfig(state);
   assert(model, 'No model selected');
@@ -79,21 +69,25 @@ export const buildMiniMaxH3ImageGraph = async (arg: GraphBuilderArg): Promise<Gr
   assert(modelConfig.base === 'minimax-h3-image');
 
   g.upsertMetadata({
-    generation_mode: 'minimax_h3_image_txt2img',
+    generation_mode: `minimax_h3_image_${generationMode}`,
     model: Graph.getModelMetadataField(modelConfig),
-    steps: NUM_STEPS,
+    steps: MINIMAX_H3_IMAGE_STEPS,
     vae: componentSource ?? undefined,
     qwen3_vl_encoder: standaloneTextEncoderModel,
   });
   g.addEdgeToMetadata(seed, 'value', 'seed');
   g.addEdgeToMetadata(positivePrompt, 'value', 'positive_prompt');
 
-  let canvasOutput: Invocation<ImageOutputNodes> = addTextToImage({
+  let canvasOutput: Invocation<ImageOutputNodes> = await addGenerationMode({
+    generationMode,
     g,
     state,
+    manager,
+    modelLoader,
     denoise,
     l2i,
-    getDenoiseSize: getMiniMaxH3ImageDenoiseSize,
+    i2lType: 'minimax_h3_image_i2l',
+    seed,
   });
 
   if (state.system.shouldUseNSFWChecker) {

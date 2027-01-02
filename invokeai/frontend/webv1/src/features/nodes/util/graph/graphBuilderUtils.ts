@@ -14,9 +14,13 @@ import {
   selectRefinerStart,
 } from 'features/controlLayers/store/paramsSlice';
 import { selectCanvasSlice } from 'features/controlLayers/store/selectors';
-import type { ParamsState } from 'features/controlLayers/store/types';
+import type { CanvasState, Dimensions, ParamsState } from 'features/controlLayers/store/types';
 import type { BoardField } from 'features/nodes/types/common';
 import type { Graph } from 'features/nodes/util/graph/generation/Graph';
+import {
+  getMiniMaxH3ImageDenoiseSize,
+  MINIMAX_H3_IMAGE_STEPS,
+} from 'features/nodes/util/graph/generation/minimaxH3Image';
 import { buildPresetModifiedPrompt } from 'features/stylePresets/hooks/usePresetModifiedPrompts';
 import { selectStylePresetSlice } from 'features/stylePresets/store/stylePresetSlice';
 import { selectActiveTab } from 'features/ui/store/uiSelectors';
@@ -120,6 +124,14 @@ export const selectPresetModifiedPrompts = createSelector(
   }
 );
 
+/** The size the canvas settings ask to generate the bbox at. */
+const getProcessingSize = ({ rect, scaleMethod, scaledSize }: CanvasState['bbox']): Dimensions =>
+  scaleMethod === 'none' ? { width: rect.width, height: rect.height } : scaledSize;
+
+/** The size to denoise at, which differs from the requested one only for models that can't denoise at every size. */
+const getDenoiseSize = (state: RootState, size: Dimensions): Dimensions =>
+  selectMainModelConfig(state)?.base === 'minimax-h3-image' ? getMiniMaxH3ImageDenoiseSize(size) : size;
+
 export const getOriginalAndScaledSizesForTextToImage = (state: RootState) => {
   const tab = selectActiveTab(state);
   const params = selectParamsSlice(state);
@@ -129,13 +141,12 @@ export const getOriginalAndScaledSizesForTextToImage = (state: RootState) => {
     const { rect, aspectRatio } = canvas.bbox;
     const { width, height } = rect;
     const originalSize = { width, height };
-    const scaledSize = ['auto', 'manual'].includes(canvas.bbox.scaleMethod) ? canvas.bbox.scaledSize : originalSize;
-    return { originalSize, scaledSize, aspectRatio };
+    return { originalSize, scaledSize: getDenoiseSize(state, getProcessingSize(canvas.bbox)), aspectRatio };
   } else if (tab === 'generate') {
     const { width, height, aspectRatio } = params.dimensions;
     return {
       originalSize: { width, height },
-      scaledSize: { width, height },
+      scaledSize: getDenoiseSize(state, { width, height }),
       aspectRatio,
     };
   }
@@ -152,7 +163,7 @@ export const getOriginalAndScaledSizesForOtherModes = (state: RootState) => {
   const { rect, aspectRatio } = canvas.bbox;
   const { width, height } = rect;
   const originalSize = { width, height };
-  const scaledSize = ['auto', 'manual'].includes(canvas.bbox.scaleMethod) ? canvas.bbox.scaledSize : originalSize;
+  const scaledSize = getDenoiseSize(state, getProcessingSize(canvas.bbox));
 
   return { originalSize, scaledSize, aspectRatio, rect };
 };
@@ -244,7 +255,9 @@ export const getDenoisingStartAndEnd = (state: RootState): { denoising_start: nu
       };
     }
     case 'flux':
-    case 'flux2': {
+    case 'flux2':
+    case 'flux3':
+    case 'moss-image': {
       if (model.base === 'flux' && model.variant === 'dev_fill') {
         // This is a FLUX Fill model - we always denoise fully
         return {
@@ -252,7 +265,7 @@ export const getDenoisingStartAndEnd = (state: RootState): { denoising_start: nu
           denoising_end: 1,
         };
       } else {
-        // FLUX.1 and FLUX.2 Klein: We rescale the img2imgStrength (with exponent 0.2) to effectively use the entire
+        // FLUX.1, FLUX.2, FLUX.3 and MOSS-Image: We rescale the img2imgStrength (with exponent 0.2) to use the entire
         // range [0, 1] and make the scale more user-friendly. Without this, most of the 'change' is concentrated in
         // the high denoise strength range (>0.9).
         const exponent = optimizedDenoisingEnabled ? 0.2 : 1;
@@ -267,11 +280,19 @@ export const getDenoisingStartAndEnd = (state: RootState): { denoising_start: nu
     case 'sd-2':
     case 'cogview4':
     case 'qwen-image':
+    case 'qwen-image-2-1':
     case 'wan':
     case 'z-image':
     case 'krea-2': {
       return {
         denoising_start: 1 - denoisingStrength,
+        denoising_end: 1,
+      };
+    }
+    case 'minimax-h3-image': {
+      // The node rounds the start to one of its six steps, and refuses a start that leaves none to run
+      return {
+        denoising_start: Math.min(1 - denoisingStrength, 1 - 1 / MINIMAX_H3_IMAGE_STEPS),
         denoising_end: 1,
       };
     }

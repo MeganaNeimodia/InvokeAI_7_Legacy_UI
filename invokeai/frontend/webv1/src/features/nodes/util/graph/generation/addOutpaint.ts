@@ -72,6 +72,10 @@ export const addOutpaint = async ({
     denoise.type === 'sd3_denoise' ||
     denoise.type === 'z_image_denoise' ||
     denoise.type === 'krea2_denoise' ||
+    denoise.type === 'flux3_denoise' ||
+    denoise.type === 'moss_image_denoise' ||
+    denoise.type === 'qwen_image_2_1_denoise' ||
+    denoise.type === 'minimax_h3_image_denoise' ||
     denoise.type === 'anima_denoise' ||
     denoise.type === 'wan_denoise'
   ) {

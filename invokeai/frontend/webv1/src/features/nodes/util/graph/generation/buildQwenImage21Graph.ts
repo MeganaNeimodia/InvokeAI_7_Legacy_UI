@@ -3,14 +3,13 @@ import { getPrefixedId } from 'features/controlLayers/konva/util';
 import { selectMainModelConfig, selectParamsSlice } from 'features/controlLayers/store/paramsSlice';
 import { selectCanvasMetadata } from 'features/controlLayers/store/selectors';
 import { fetchModelConfigWithTypeGuard } from 'features/metadata/util/modelFetchingHelpers';
+import { addGenerationMode } from 'features/nodes/util/graph/generation/addGenerationMode';
 import { addNSFWChecker } from 'features/nodes/util/graph/generation/addNSFWChecker';
-import { addTextToImage } from 'features/nodes/util/graph/generation/addTextToImage';
 import { addTransformerLoRAs } from 'features/nodes/util/graph/generation/addTransformerLoRAs';
 import { addWatermarker } from 'features/nodes/util/graph/generation/addWatermarker';
 import { Graph } from 'features/nodes/util/graph/generation/Graph';
 import { selectCanvasOutputFields, selectPresetModifiedPrompts } from 'features/nodes/util/graph/graphBuilderUtils';
 import type { GraphBuilderArg, GraphBuilderReturn, ImageOutputNodes } from 'features/nodes/util/graph/types';
-import { UnsupportedGenerationModeError } from 'features/nodes/util/graph/types';
 import { selectActiveTab } from 'features/ui/store/uiSelectors';
 import type { Invocation } from 'services/api/types';
 import { isNonRefinerMainModelConfig } from 'services/api/types';
@@ -22,12 +21,6 @@ export const buildQwenImage21Graph = async (arg: GraphBuilderArg): Promise<Graph
   const { generationMode, state, manager } = arg;
 
   log.debug({ generationMode, manager: manager?.id }, 'Building Qwen-Image-2.1 graph');
-
-  if (generationMode !== 'txt2img') {
-    throw new UnsupportedGenerationModeError(
-      `Qwen-Image-2.1 only supports text-to-image in this interface, but got generation mode: ${generationMode}`
-    );
-  }
 
   const model = selectMainModelConfig(state);
   assert(model, 'No model selected');
@@ -91,7 +84,7 @@ export const buildQwenImage21Graph = async (arg: GraphBuilderArg): Promise<Graph
   assert(modelConfig.base === 'qwen-image-2-1');
 
   g.upsertMetadata({
-    generation_mode: 'qwen_image_2_1_txt2img',
+    generation_mode: `qwen_image_2_1_${generationMode}`,
     cfg_scale,
     model: Graph.getModelMetadataField(modelConfig),
     steps,
@@ -101,7 +94,17 @@ export const buildQwenImage21Graph = async (arg: GraphBuilderArg): Promise<Graph
   g.addEdgeToMetadata(seed, 'value', 'seed');
   g.addEdgeToMetadata(positivePrompt, 'value', 'positive_prompt');
 
-  let canvasOutput: Invocation<ImageOutputNodes> = addTextToImage({ g, state, denoise, l2i });
+  let canvasOutput: Invocation<ImageOutputNodes> = await addGenerationMode({
+    generationMode,
+    g,
+    state,
+    manager,
+    modelLoader,
+    denoise,
+    l2i,
+    i2lType: 'qwen_image_2_1_i2l',
+    seed,
+  });
 
   if (state.system.shouldUseNSFWChecker) {
     canvasOutput = addNSFWChecker(g, canvasOutput);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { getMiniMaxH3ImageDenoiseSize } from './minimaxH3ImageSize';
+import { getMiniMaxH3ImageDenoiseSize } from './minimaxH3Image';
 
 describe('getMiniMaxH3ImageDenoiseSize', () => {
   it.each([

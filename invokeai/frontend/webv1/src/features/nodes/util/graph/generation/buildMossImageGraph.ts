@@ -3,14 +3,13 @@ import { getPrefixedId } from 'features/controlLayers/konva/util';
 import { selectMainModelConfig, selectParamsSlice } from 'features/controlLayers/store/paramsSlice';
 import { selectCanvasMetadata } from 'features/controlLayers/store/selectors';
 import { fetchModelConfigWithTypeGuard } from 'features/metadata/util/modelFetchingHelpers';
+import { addGenerationMode } from 'features/nodes/util/graph/generation/addGenerationMode';
 import { addNSFWChecker } from 'features/nodes/util/graph/generation/addNSFWChecker';
-import { addTextToImage } from 'features/nodes/util/graph/generation/addTextToImage';
 import { addTransformerLoRAs } from 'features/nodes/util/graph/generation/addTransformerLoRAs';
 import { addWatermarker } from 'features/nodes/util/graph/generation/addWatermarker';
 import { Graph } from 'features/nodes/util/graph/generation/Graph';
 import { selectCanvasOutputFields, selectPresetModifiedPrompts } from 'features/nodes/util/graph/graphBuilderUtils';
 import type { GraphBuilderArg, GraphBuilderReturn, ImageOutputNodes } from 'features/nodes/util/graph/types';
-import { UnsupportedGenerationModeError } from 'features/nodes/util/graph/types';
 import { selectActiveTab } from 'features/ui/store/uiSelectors';
 import type { Invocation } from 'services/api/types';
 import { isNonRefinerMainModelConfig } from 'services/api/types';
@@ -22,12 +21,6 @@ export const buildMossImageGraph = async (arg: GraphBuilderArg): Promise<GraphBu
   const { generationMode, state, manager } = arg;
 
   log.debug({ generationMode, manager: manager?.id }, 'Building MOSS-Image graph');
-
-  if (generationMode !== 'txt2img') {
-    throw new UnsupportedGenerationModeError(
-      `MOSS-Image only supports text-to-image in this interface, but got generation mode: ${generationMode}`
-    );
-  }
 
   const model = selectMainModelConfig(state);
   assert(model, 'No model selected');
@@ -98,7 +91,7 @@ export const buildMossImageGraph = async (arg: GraphBuilderArg): Promise<GraphBu
   assert(modelConfig.base === 'moss-image');
 
   g.upsertMetadata({
-    generation_mode: 'moss_image_txt2img',
+    generation_mode: `moss_image_${generationMode}`,
     cfg_scale,
     model: Graph.getModelMetadataField(modelConfig),
     steps,
@@ -108,7 +101,17 @@ export const buildMossImageGraph = async (arg: GraphBuilderArg): Promise<GraphBu
   g.addEdgeToMetadata(seed, 'value', 'seed');
   g.addEdgeToMetadata(positivePrompt, 'value', 'positive_prompt');
 
-  let canvasOutput: Invocation<ImageOutputNodes> = addTextToImage({ g, state, denoise, l2i });
+  let canvasOutput: Invocation<ImageOutputNodes> = await addGenerationMode({
+    generationMode,
+    g,
+    state,
+    manager,
+    modelLoader,
+    denoise,
+    l2i,
+    i2lType: 'flux2_vae_encode',
+    seed,
+  });
   layoutPrompt.width = denoise.width;
   layoutPrompt.height = denoise.height;
 

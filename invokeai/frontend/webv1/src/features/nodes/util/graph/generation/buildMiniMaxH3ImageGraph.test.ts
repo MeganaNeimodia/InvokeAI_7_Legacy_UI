@@ -11,7 +11,6 @@ const identifier = (key: string, type: string, base: string) => ({ key, hash: `$
 
 let model: Record<string, unknown> = {};
 let params: Record<string, unknown> = {};
-let size = { width: 1024, height: 1024 };
 
 vi.mock('features/controlLayers/store/paramsSlice', () => ({
   selectMainModelConfig: vi.fn(() => model),
@@ -22,7 +21,10 @@ vi.mock('features/metadata/util/modelFetchingHelpers', () => ({
   fetchModelConfigWithTypeGuard: vi.fn(() => Promise.resolve(model)),
 }));
 vi.mock('features/nodes/util/graph/graphBuilderUtils', () => ({
-  getOriginalAndScaledSizesForTextToImage: vi.fn(() => ({ originalSize: size, scaledSize: size })),
+  getOriginalAndScaledSizesForTextToImage: vi.fn(() => {
+    const size = { width: 2048, height: 2048 };
+    return { originalSize: size, scaledSize: size };
+  }),
   selectCanvasOutputFields: vi.fn(() => ({})),
 }));
 vi.mock('features/ui/store/uiSelectors', () => ({ selectActiveTab: vi.fn(() => 'generate') }));
@@ -32,12 +34,9 @@ import { buildMiniMaxH3ImageGraph } from './buildMiniMaxH3ImageGraph';
 const components = identifier('components', 'main', 'minimax-h3-image');
 const encoder = identifier('encoder', 'qwen3_vl_encoder', 'minimax-h3');
 
-const run = async (
-  loras: unknown[] = [],
-  generationMode: 'txt2img' | 'img2img' | 'inpaint' | 'outpaint' = 'txt2img'
-) => {
+const run = async (loras: unknown[] = []) => {
   const { g } = await buildMiniMaxH3ImageGraph({
-    generationMode,
+    generationMode: 'txt2img',
     manager: null,
     state: { system: {}, loras: { loras } } as never,
   });
@@ -55,7 +54,6 @@ const run = async (
 describe('buildMiniMaxH3ImageGraph', () => {
   beforeEach(() => {
     nextId = 0;
-    size = { width: 1024, height: 1024 };
     model = { ...identifier('main', 'main', 'minimax-h3-image'), format: 'checkpoint' };
     params = { cfgScale: 7, steps: 30, standaloneVaeModel: components, standaloneTextEncoderModel: encoder };
   });
@@ -92,21 +90,6 @@ describe('buildMiniMaxH3ImageGraph', () => {
     expect(node('minimax_h3_image_denoise')).not.toHaveProperty('steps');
   });
 
-  it('denoises a small image larger and resizes it back', async () => {
-    const { node, links, metadata } = await run();
-    expect(node('minimax_h3_image_denoise')).toMatchObject({ width: 2048, height: 2048 });
-    expect(node('img_resize')).toMatchObject(size);
-    expect(links).toContain('minimax_h3_image_l2i.image > img_resize.image');
-    expect(metadata).toMatchObject(size);
-  });
-
-  it('does not resize an image that is large enough', async () => {
-    size = { width: 2560, height: 2048 };
-    const { node } = await run();
-    expect(node('minimax_h3_image_denoise')).toMatchObject(size);
-    expect(node('img_resize')).toBeUndefined();
-  });
-
   it('applies its LoRAs to the transformer', async () => {
     const lora = identifier('own', 'lora', 'minimax-h3-image');
     const { links, metadata } = await run([
@@ -129,9 +112,5 @@ describe('buildMiniMaxH3ImageGraph', () => {
 
     params.standaloneTextEncoderModel = null;
     await expect(run()).rejects.toThrow('encoder');
-  });
-
-  it.each(['img2img', 'inpaint', 'outpaint'] as const)('refuses %s', async (generationMode) => {
-    await expect(run([], generationMode)).rejects.toMatchObject({ name: 'UnsupportedGenerationModeError' });
   });
 });
