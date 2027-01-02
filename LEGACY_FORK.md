@@ -45,7 +45,22 @@ $skip = Select-String -Path pyproject.toml -Pattern '"((?:amd-torch|amd-torchvis
 uv sync --locked --python 3.12 --extra rocm --extra test @skip
 ```
 
-The interfaces. `pnpm build` in `webv1` also runs its checks and tests:
+### Nvidia cards (untested)
+
+Nobody has run this fork on an Nvidia card yet. It should work: the backend fixes are only active with ROCm on Windows.
+Use this command for the Python packages instead of the one above; the other steps are the same.
+
+```powershell
+uv sync --locked --python 3.12 --extra cuda
+```
+
+- It needs driver 580 or newer and a GTX 16, RTX 20 or later card. GTX 10 and older don't work with this PyTorch build.
+- Skip the `invokeai.yaml` settings above. `rocm_aotriton_experimental` has no effect on Nvidia, and
+  `force_tiled_decode` is only needed if VAE decode runs out of memory.
+
+### Build the interfaces
+
+`pnpm build` in `webv1` also runs its checks and tests:
 
 ```powershell
 Push-Location invokeai\frontend\webv1; pnpm install --frozen-lockfile; pnpm build; Pop-Location

@@ -139,7 +139,8 @@ Then follow [LEGACY_FORK.md](../LEGACY_FORK.md) for the Python packages and the 
 
 - **Use a separate root folder.** Database upgrades can't be undone, so don't point this at an existing InvokeAI install.
 - **To share models with another install,** scan its folder with **In-place install** on. Otherwise the files are moved.
-- **Other graphics cards:** the guide's Python step is written for a Radeon 8060S. Other cards need a different package selection.
+- **Nvidia cards:** this should work but is untested. The guide has [a separate install command](../LEGACY_FORK.md#nvidia-cards-untested). It needs a GTX 16, RTX 20 or later card.
+- **Other AMD cards:** the guide's Python step is written for a Radeon 8060S. Other cards need a different package selection.
 
 ## Credits and license
 
