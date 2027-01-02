@@ -52,9 +52,17 @@ All four make images from text, edit images on the canvas (image-to-image, inpai
 | **MOSS-Image SFT, 50 steps** | **MOSS-Image SFT, JSON layout, 20 steps** |
 | <img src="readme/legacy-ui/moss.jpg" alt="Illustration of a traveler with a hat and backpack on a path to a distant red lighthouse" width="380"> | <img src="readme/legacy-ui/moss-layout.jpg" alt="Travel poster with the title LEGACY COAST above a red lighthouse on a cliff" width="380"> |
 
+Editing starts from the MOSS-Image picture above:
+
+| FLUX.3 Klein, inpainting: a windmill replaces the lighthouse | Qwen-Image-2.1 Turbo, outpainting: 256 px added on every side |
+| :---: | :---: |
+| <img src="readme/legacy-ui/flux3-inpaint.jpg" alt="The traveler on the path, now with a white windmill on the cliff" width="380"> | <img src="readme/legacy-ui/qwen21-outpaint.jpg" alt="The same scene with more sea, sky and meadow around it" width="380"> |
+
+Inpainting and image-to-image work well with all four. For outpainting, use Qwen-Image-2.1 or MOSS-Image: FLUX.3 left visible seams, and MiniMax H3-Image a visible frame. Qwen-Image-2.1 Turbo needs a high strength for image-to-image; at 0.7 it hardly changed the picture.
+
 MOSS-Image also reads a layout: paste JSON as the prompt to say which text and objects go where. Text follows its box closely, objects more loosely.
 
-MiniMax H3-Image has no sample here, because [its licence](https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/blob/main/LICENSE) doesn't allow the model or its images to be used or shown in the European Union, the United Kingdom, South Korea or the United States. Check it before you download the model, about 50 GB. It always takes 6 steps and works at 2048 × 2048 or more; smaller images are made larger and scaled down. Inpainting and image-to-image work well with it. Outpainting works too, but in two tests the added border didn't match the original image and a frame was visible.
+MiniMax H3-Image has no sample here, because [its licence](https://huggingface.co/MiniMaxAI/MiniMax-H3-Image/blob/main/LICENSE) doesn't allow the model or its images to be used or shown in the European Union, the United Kingdom, South Korea or the United States. Check it before you download the model, about 50 GB. It always takes 6 steps and works at 2048 × 2048 or more; smaller images are made larger and scaled down.
 
 Reference images and regional guidance [still need the new interface](#what-still-needs-the-new-interface) for these four.
 
@@ -86,7 +94,9 @@ One 1024 × 1024 image on a Ryzen AI Max+ 388 with Radeon 8060S and 32 GB of gra
 | Z-Image Turbo, already loaded | 8 | ~0:25 |
 | SDXL with depth control, already loaded | 30 | 0:32 |
 | SDXL | 30 | 0:36 |
+| FLUX.3 Klein, inpainting | 16 | 0:58 |
 | Qwen-Image-2.1 Turbo | 8 | 1:06 |
+| Qwen-Image-2.1 Turbo, inpainting | 8 | 1:08 |
 | FLUX.3 Klein | 16 | 1:12 |
 | Krea-2 Turbo with depth control | 8 | 1:38 |
 | Anima 2.9B | 30 | 2:00 |
@@ -94,15 +104,19 @@ One 1024 × 1024 image on a Ryzen AI Max+ 388 with Radeon 8060S and 32 GB of gra
 | MiniMax H3-Image | 6 | 2:29 |
 | MOSS-Image SFT, already loaded | 20 | 2:32 |
 | MiniMax H3-Image, inpainting | 6 | 3:02 |
+| FLUX.3 Klein, outpainting to 1536 × 1536, already loaded | 16 | 3:17 |
+| MOSS-Image SFT, inpainting | 20 | 3:19 |
 | Qwen Image 2512, inpainting | 20 | ~4:45 |
 | Qwen Image 2512, InstantX | 20 | ~5:00 |
 | Qwen Image 2512, ControlNet Union | 20 | ~5:05 |
+| Qwen-Image-2.1 Turbo, outpainting to 1536 × 1536, already loaded | 8 | 5:48 |
 | MOSS-Image SFT | 50 | 6:57 |
 | FLUX.2 [dev] with depth control | 20 | ~8:20 |
+| MOSS-Image SFT, outpainting to 1536 × 1536, already loaded | 20 | 9:49 |
 
 Single runs on mains power. Times marked ~ are estimates: those tests ran on battery, and the times are reduced by about 40%. Two of them were repeated on mains power and took 25% and 37% less. Unless noted, times include loading whatever was not in memory yet. FLUX.2, Qwen Image 2512 and Krea-2 used Q4_K_M files, FLUX.3 a Q8_0 file, and Qwen-Image-2.1, MOSS-Image and MiniMax H3-Image int8 files.
 
-Not tested on a GPU yet: vector layers, editing images with FLUX.3, Qwen-Image-2.1 and MOSS-Image, LoRAs with FLUX.3, Qwen-Image-2.1, MOSS-Image and MiniMax H3-Image, outpainting with the new controls, and inpainting with the FLUX.2 or Krea-2 controls.
+Not tested on a GPU yet: vector layers, LoRAs with FLUX.3, Qwen-Image-2.1, MOSS-Image and MiniMax H3-Image, outpainting with the new controls, and inpainting with the FLUX.2 or Krea-2 controls.
 
 ## What still needs the new interface
 
